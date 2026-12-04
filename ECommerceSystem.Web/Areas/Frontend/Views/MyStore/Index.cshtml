@@ -12,10 +12,8 @@
         <a id="store-preview" data-stores-url="@Url.Content("~/Stores/")" class="btn btn-outline-success" hidden>查看賣場</a>
     </div>
     <section class="card border-0 shadow-sm mb-3 store-media-card" id="store-media-editor"
-             data-api-url="@Url.Content("~/api/store-images/")" aria-labelledby="store-media-title" hidden>
+             data-api-url="@Url.Content("~/api/store-images/")" aria-label="賣場外觀" hidden>
         <div class="card-body p-4">
-            <h2 id="store-media-title" class="h5">賣場外觀</h2>
-            <p class="small text-body-secondary">支援 JPEG、PNG、WebP，每張最多 4 MB。頭像建議用正方形。</p>
             <div class="store-media-grid">
                 @foreach (var slot in new[] { (Key: "avatar", Name: "賣場頭像"), (Key: "cover", Name: "賣場封面") })
                 {
@@ -27,14 +25,9 @@
                         </div>
                         <label class="visually-hidden" for="store-file-@slot.Key">選擇@(slot.Name)圖片</label>
                         <input id="store-file-@slot.Key" name="file" class="form-control form-control-sm"
-                               type="file" accept="image/jpeg,image/png,image/webp"
-                               aria-describedby="@(slot.Key == "cover" ? "store-cover-hint" : null)" required />
-                        @if (slot.Key == "cover")
-                        {
-                            <p id="store-cover-hint" class="form-text mb-0">建議使用 1600 × 400 px（4:1）的橫式圖片。</p>
-                        }
+                               type="file" accept="image/jpeg,image/png,image/webp" required />
                         <div class="d-flex flex-wrap gap-2 mt-2">
-                            <button type="submit" class="btn btn-sm btn-success">上傳@(slot.Name)</button>
+                            <button type="submit" class="btn btn-sm btn-success">裁切並上傳</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" data-remove-image hidden>移除@(slot.Name)</button>
                         </div>
                         <p class="small mt-2 mb-0" role="status"></p>
@@ -65,7 +58,32 @@
     </div>
 </section>
 
+<div class="modal fade" id="store-image-crop" tabindex="-1" aria-labelledby="store-image-crop-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="store-image-crop-title">裁切圖片</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉裁切視窗"></button>
+            </div>
+            <div class="modal-body">
+                <div class="store-image-crop-stage" tabindex="0" role="group" aria-label="圖片裁切區">
+                    <img alt="待裁切圖片" />
+                </div>
+                <p class="small mt-2 mb-0" data-crop-status role="status" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" data-crop-upload disabled>確認並上傳</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/cropper/1.6.2/cropper.min.css" asp-append-version="true" />
+}
 @section Scripts {
+    <script src="~/lib/cropper/1.6.2/cropper.min.js" asp-append-version="true" defer></script>
     <script src="~/js/frontend/my-store.js" asp-append-version="true" defer></script>
 }
 

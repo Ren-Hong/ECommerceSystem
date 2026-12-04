@@ -11,7 +11,111 @@
 
     const mediaEditor = document.getElementById("store-media-editor");
     const mediaForms = [...mediaEditor.querySelectorAll("[data-store-media]")];
+    const maxImageBytes = 4 * 1024 * 1024;
+    const cropDialog = document.getElementById("store-image-crop");
+    const cropModal = bootstrap.Modal.getOrCreateInstance(cropDialog);
+    const cropStage = cropDialog.querySelector(".store-image-crop-stage");
+    const cropImage = cropStage.querySelector("img");
+    const cropTitle = cropDialog.querySelector(".modal-title");
+    const cropStatus = cropDialog.querySelector("[data-crop-status]");
+    const cropUpload = cropDialog.querySelector("[data-crop-upload]");
+    document.body.append(cropDialog);
+    let cropSession;
+    let cropper;
+    let uploading = false;
     let storeMediaUrl;
+
+    function cropMessage(text = "", error = false) {
+        cropStatus.textContent = text;
+        cropStatus.hidden = !text;
+        cropStatus.classList.toggle("text-danger", error);
+    }
+
+    cropDialog.addEventListener("shown.bs.modal", async () => {
+        const session = cropSession;
+        try {
+            await cropImage.decode();
+            if (cropSession !== session || !cropDialog.classList.contains("show")) return;
+            cropper = new Cropper(cropImage, {
+                aspectRatio: session.avatar ? 1 : 4,
+                autoCropArea: .9,
+                viewMode: 1,
+                dragMode: "move",
+                guides: false,
+                center: false,
+                highlight: false,
+                cropBoxMovable: false,
+                cropBoxResizable: false,
+                toggleDragModeOnDblclick: false,
+                ready() {
+                    cropMessage();
+                    cropUpload.disabled = false;
+                }
+            });
+        } catch {
+            if (cropSession === session) cropMessage("無法讀取這張圖片，請重新選擇檔案。", true);
+        }
+    });
+
+    cropDialog.addEventListener("hide.bs.modal", event => {
+        if (uploading) event.preventDefault();
+    });
+    cropDialog.addEventListener("hidden.bs.modal", () => {
+        cropper?.destroy();
+        cropper = null;
+        cropImage.removeAttribute("src");
+        URL.revokeObjectURL(cropSession.url);
+        cropSession.opener.focus({ preventScroll: true });
+        cropSession = null;
+    });
+
+    cropStage.addEventListener("keydown", event => {
+        if (!cropper || cropUpload.disabled) return;
+        const offsets = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] };
+        const offset = offsets[event.key];
+        if (!offset) return;
+        event.preventDefault();
+        cropper.move(...offset);
+    });
+
+    cropUpload.addEventListener("click", async () => {
+        const { avatar, type, upload } = cropSession;
+        cropUpload.disabled = true;
+        uploading = true;
+        cropMessage("正在上傳圖片…");
+        try {
+            const canvas = cropper.getCroppedCanvas({
+                width: avatar ? 512 : 1600,
+                height: avatar ? 512 : 400,
+                fillColor: type === "image/jpeg" ? "#fff" : "transparent",
+                imageSmoothingQuality: "high"
+            });
+            const blob = canvas && await new Promise(resolve => canvas.toBlob(resolve, type, .92));
+            if (!blob?.size) throw new Error("無法產生裁切後的圖片，請再試一次。");
+            if (blob.size > maxImageBytes) throw new Error("裁切後的圖片超過 4 MB，請選擇較小的圖片。");
+            const extension = { "image/png": "png", "image/webp": "webp", "image/jpeg": "jpg" }[blob.type];
+            const body = new FormData();
+            body.append("file", blob, (avatar ? "avatar." : "cover.") + extension);
+            await upload(body);
+            uploading = false;
+            cropModal.hide();
+        } catch (error) {
+            cropMessage(error.message, true);
+            cropUpload.disabled = false;
+        } finally {
+            uploading = false;
+        }
+    });
+
+    function openCrop(file, avatar, opener, upload) {
+        cropSession = { avatar, type: file.type || "image/jpeg", opener, upload, url: URL.createObjectURL(file) };
+        cropStage.classList.toggle("store-image-crop-avatar", avatar);
+        cropTitle.textContent = avatar ? "裁切賣場頭像（1:1）" : "裁切賣場封面（4:1）";
+        cropUpload.disabled = true;
+        cropMessage("正在載入圖片…");
+        cropImage.src = cropSession.url;
+        cropModal.show(opener);
+    }
 
     function updatePreview(editor, available) {
         const preview = editor.querySelector("img");
@@ -60,9 +164,11 @@
                 editor.reset();
                 updatePreview(editor, method === "PUT");
                 feedback.textContent = method === "PUT" ? "圖片已上傳。" : "圖片已移除。";
+                return true;
             } catch (error) {
                 feedback.classList.add("text-danger");
                 feedback.textContent = error.message;
+                return false;
             } finally {
                 fileInput.disabled = false;
                 buttons.forEach(button => { button.disabled = false; });
@@ -71,12 +177,21 @@
 
         editor.addEventListener("submit", event => {
             event.preventDefault();
-            if (fileInput.files[0]?.size > 4 * 1024 * 1024) {
+            const file = fileInput.files[0];
+            if (!file || cropSession) return;
+            if (file.size > maxImageBytes) {
                 feedback.classList.add("text-danger");
                 feedback.textContent = "每張圖片限 4 MB。";
                 return;
             }
-            change("PUT", new FormData(editor));
+            if (typeof window.Cropper !== "function") {
+                feedback.classList.add("text-danger");
+                feedback.textContent = "無法載入裁切工具，請重新整理頁面後再試。";
+                return;
+            }
+            openCrop(file, editor.dataset.storeMedia === "avatar", event.submitter ?? buttons[0], async body => {
+                if (!await change("PUT", body)) throw new Error(feedback.textContent);
+            });
         });
         remove.addEventListener("click", () => change("DELETE"));
     }

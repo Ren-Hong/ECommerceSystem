@@ -98,7 +98,8 @@
         try {
             if (storeId) {
                 const store = await request(apiUrl + "/store/" + storeId);
-                document.getElementById("marketplace-heading").textContent = store.name;
+                const heading = document.getElementById("marketplace-heading");
+                heading.textContent = heading.title = store.name;
                 const imagesUrl = root.dataset.storeImagesUrl + storeId;
                 request(imagesUrl).then(availability => {
                     for (const [kind, available] of [["avatar", availability.hasAvatar], ["cover", availability.hasCover]]) {
@@ -108,7 +109,6 @@
                             photo.hidden = false;
                             if (kind === "cover") {
                                 const frame = photo.parentElement;
-                                frame.style.setProperty("--storefront-cover-image", "url(" + JSON.stringify(photo.src) + ")");
                                 frame.hidden = false;
                                 frame.parentElement.classList.add("storefront-has-cover");
                             }
@@ -116,7 +116,8 @@
                         photo.src = imagesUrl + "/" + kind;
                     }
                 }).catch(() => { /* The storefront remains usable if its optional images are unavailable. */ });
-                document.getElementById("marketplace-intro").textContent = store.description || "查看此賣場的上架商品。";
+                const intro = document.getElementById("marketplace-intro");
+                intro.textContent = intro.title = store.description || "查看此賣場的上架商品。";
             }
 
             const categoryLinks = categoryPanel?.querySelectorAll(".ecs-category-link") ?? [];

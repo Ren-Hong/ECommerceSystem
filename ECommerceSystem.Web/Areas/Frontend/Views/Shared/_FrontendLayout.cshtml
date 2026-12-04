@@ -34,9 +34,11 @@
 <div class="frontend-layout">
     <header class="ecs-site-header">
         <div class="ecs-page-frame ecs-header-main">
-            <a asp-area="" asp-controller="Home" asp-action="Index" class="ecs-header-brand" aria-label="ECS 二手市集首頁">
-                <span class="ecs-brand-mark" aria-hidden="true">ECS</span>
-                <span>二手市集</span>
+            <a asp-area="" asp-controller="Home" asp-action="Index" class="ecs-header-brand" aria-label="綠葉市集首頁">
+                <span class="ecs-brand-mark ecs-leaf-mark" aria-hidden="true">
+                    <img src="~/img/brand/leaf.svg" alt="" asp-append-version="true" />
+                </span>
+                <span>綠葉市集</span>
             </a>
             <nav class="ecs-header-actions" aria-label="商城功能">
                 <button id="ecs-search-toggle" type="button" class="ecs-header-icon"
