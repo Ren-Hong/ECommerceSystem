@@ -6,7 +6,6 @@
     const nameInput = form.elements.namedItem("Name");
     const descriptionInput = form.elements.namedItem("Description");
     const token = form.elements.namedItem("__RequestVerificationToken").value;
-    const managementLink = document.getElementById("store-product-management");
     const previewLink = document.getElementById("store-preview");
     let hasStore = false;
 
@@ -118,7 +117,6 @@
         try {
             const store = await request("GET");
             hasStore = store !== null;
-            managementLink.hidden = !hasStore;
             previewLink.hidden = !hasStore;
             if (store) previewLink.href = previewLink.dataset.storesUrl + store.storeId;
             nameInput.value = store?.name ?? "";
@@ -154,7 +152,6 @@
                 await setupMedia(store);
             }
             hasStore = true;
-            managementLink.hidden = false;
             nameInput.value = name;
             descriptionInput.value = description;
             button.textContent = "儲存變更";

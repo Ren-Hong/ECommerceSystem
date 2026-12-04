@@ -19,7 +19,8 @@ public sealed class CommerceApiController(CommerceService commerce) : Controller
 
     [HttpGet("cart")]
     public async Task<IActionResult> Cart(CancellationToken ct) => Ok((await commerce.CartAsync(Actor, ct))
-        .Select(item => new { item.ListingId, item.SellerId, item.StoreName, item.Title, item.Price, item.Status, item.Version, item.Quantity, item.AvailableQuantity }));
+        .Select(item => new { item.ListingId, item.SellerId, item.StoreName, item.Title, item.Price, item.Status,
+            item.Version, item.Quantity, item.AvailableQuantity, item.CoverImageId, item.StoreId, item.StoreHasAvatar }));
 
     [HttpPut("cart/{listing:guid}")]
     [ValidateAntiForgeryToken]

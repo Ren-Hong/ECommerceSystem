@@ -154,33 +154,86 @@
     gap: clamp(.55rem, 1.3vw, 1rem);
     white-space: nowrap;
 }
-.ecs-header-actions a, .ecs-account-menu summary {
+.ecs-header-actions > a, .ecs-account-toggle {
     color: inherit;
     font-weight: 700;
     text-decoration: none;
 }
-.ecs-header-actions .ecs-sell-link {
-    border-radius: .45rem;
-    padding: .55rem .75rem;
-    background: #b13822;
-    color: #fff;
-}
-.ecs-account-menu { position: relative; }
-.ecs-account-menu summary { cursor: pointer; }
-.ecs-account-links {
-    position: absolute;
-    right: 0;
-    top: calc(100% + .7rem);
-    width: 11rem;
+.ecs-cart-link {
+    position: relative;
     display: grid;
-    gap: .7rem;
-    padding: .9rem;
-    white-space: normal;
-    background: white;
-    border: 1px solid #d9e4da;
-    border-radius: .55rem;
-    box-shadow: 0 .7rem 1.6rem #24382e22;
-    z-index: 1;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: .45rem;
+}
+.ecs-cart-link:hover { background: #d3e3d1; }
+.ecs-cart-link svg {
+    width: 1.4rem;
+    height: 1.4rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.ecs-cart-badge {
+    position: absolute;
+    inset-block-start: .05rem;
+    inset-inline-end: -.2rem;
+    min-width: 1.25rem;
+    min-height: 1.25rem;
+    padding: .15rem .25rem;
+    border-radius: 999px;
+    background: #285c43;
+    color: #fff;
+    font-size: .7rem;
+    line-height: .95rem;
+    text-align: center;
+}
+.ecs-account-toggle {
+    border-radius: .45rem;
+    padding: .45rem .65rem;
+    border: 1px solid transparent;
+    background: transparent;
+}
+.ecs-account-toggle:hover, .ecs-account-toggle.show { background: #d3e3d1; }
+.ecs-account-links {
+    --bs-dropdown-bg: #fff8ec;
+    --bs-dropdown-border-color: #e4d7c4;
+    --bs-dropdown-link-color: #354639;
+    --bs-dropdown-link-hover-bg: #f2e8d7;
+    --bs-dropdown-link-active-bg: #365b46;
+    --bs-dropdown-divider-bg: #e4d7c4;
+    --bs-dropdown-spacer: .55rem;
+    min-width: 11rem;
+    padding: .4rem;
+    border-radius: .65rem;
+    box-shadow: 0 .6rem 1.45rem #3c322319;
+}
+.ecs-account-links .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .55rem .65rem;
+    border-radius: .4rem;
+    font-weight: 650;
+}
+.ecs-account-links svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .ecs-account-links.show { animation: ecs-account-enter 170ms ease-out both; }
+}
+@keyframes ecs-account-enter {
+    from { opacity: 0; translate: 0 -.4rem; }
+    to { opacity: 1; translate: 0 0; }
 }
 .ecs-site-header :focus-visible { outline: 2px solid #126350; outline-offset: 2px; }
 @media (max-width: 720px) {
@@ -247,7 +300,4 @@
     border-color: #aabfae;
 }
 .ecs-header-search input::placeholder { color: #536b5b; }
-.ecs-header-actions .ecs-sell-link { color: #23483a; background: #c8ddc6; }
-.ecs-header-actions .ecs-sell-link:hover { background: #b9d3b8; }
-.ecs-header-actions .ecs-account-links { color: #274438; }
 .ecs-site-header :focus-visible { outline-color: #215a44; }

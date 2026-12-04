@@ -2,7 +2,8 @@ using ECommerceSystem.Domain.Orders;
 
 namespace ECommerceSystem.Application.Abstractions.Repositories;
 
-public sealed record CartItem(Guid ListingId, Guid SellerId, string StoreName, string Title, decimal Price, byte Status, byte[] Version, int Quantity, int AvailableQuantity);
+public sealed record CartItem(Guid ListingId, Guid SellerId, string StoreName, string Title, decimal Price, byte Status,
+    byte[] Version, int Quantity, int AvailableQuantity, Guid? CoverImageId, Guid StoreId, bool StoreHasAvatar);
 public sealed record OrderSummary(Guid OrderId, string OrderNo, string Counterparty, decimal Total, byte Status,
     DateTime CreatedAt, DateTime? PaidAt, DateTime? ShippedAt, DateTime? CompletedAt, DateTime? CancelledAt);
 public sealed record OrderLine(Guid ListingId, string Title, decimal Price, int Quantity);

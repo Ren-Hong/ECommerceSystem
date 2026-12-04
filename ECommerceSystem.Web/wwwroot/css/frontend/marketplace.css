@@ -135,6 +135,73 @@
 }
 .market-line-label { display: flex; gap: .65rem; align-items: baseline; flex: 1 1 12rem; min-width: 0; }
 .market-line-label .form-check-input { flex-shrink: 0; }
+.market-cart-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6rem minmax(7rem, 10rem) max-content;
+}
+.market-cart-line > .market-amount { text-align: right; }
+.market-cart-line > .market-line-label { align-items: center; }
+.market-cart-thumbnail {
+    width: 3rem;
+    height: 3rem;
+    flex: 0 0 auto;
+    overflow: hidden;
+    border: 1px solid var(--market-line);
+    border-radius: .4rem;
+    background: #edf5ef;
+}
+.market-cart-thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.market-cart-quantity {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 1.75rem;
+    min-height: 2.75rem;
+    border: 1px solid var(--market-line);
+    border-radius: .45rem;
+    overflow: hidden;
+    background: #fff;
+}
+.market-cart-quantity-input {
+    appearance: textfield;
+    width: 100%;
+    min-width: 0;
+    padding: .25rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: center;
+}
+.market-cart-quantity-input::-webkit-inner-spin-button,
+.market-cart-quantity-input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.market-cart-steppers { display: grid; grid-template-rows: repeat(2, 1fr); }
+.market-cart-steppers button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-inline-start: 1px solid var(--market-line);
+    background: #edf5ef;
+    color: #216044;
+}
+.market-cart-steppers button + button { border-top: 1px solid var(--market-line); }
+.market-cart-steppers button:not(:disabled):hover { background: #dcebe1; }
+.market-cart-steppers button:disabled { opacity: .5; }
+.market-cart-quantity :focus-visible { outline: 2px solid #216044; outline-offset: -2px; }
+.market-cart-steppers button::before {
+    content: "";
+    width: .4rem;
+    height: .4rem;
+    border-top: 1.5px solid currentColor;
+    border-right: 1.5px solid currentColor;
+    transform: translateY(15%) rotate(-45deg);
+}
+.market-cart-steppers .market-cart-step-down::before { transform: translateY(-15%) rotate(135deg); }
+@media (max-width: 550px) {
+    .market-cart-line {
+        grid-template-columns: 6rem minmax(0, 1fr) max-content;
+        column-gap: .55rem;
+    }
+    .market-cart-line > .market-line-label { grid-column: 1 / -1; }
+}
 .market-panel-footer { border-top: 1px solid var(--market-line); padding-top: .9rem; }
 .market-status { border-radius: 99rem; padding: .25rem .7rem; background: #e5f1e7; color: #285c45; font-size: .88rem; }
 .market-status-1 { background: #fff2da; color: #76511b; }

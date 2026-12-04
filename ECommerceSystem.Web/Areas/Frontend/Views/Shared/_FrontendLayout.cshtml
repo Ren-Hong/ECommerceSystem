@@ -7,6 +7,17 @@
         ? Url.Action("Index", "Storefront", new { area = "Frontend", id = storeId.Value })
         : Url.Action("Index", "Home", new { area = "" });
     var categoryId = Context.Request.Query["categoryId"].ToString();
+    var memberLinks = new List<(string Area, string Controller, string Action, string Label, string Icon)>
+    {
+        ("Frontend", "Listings", "Index", "我的商品", "M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10"),
+        ("Frontend", "MyStore", "Index", "我的賣場", "M3 9l2-5h14l2 5 M3 9v3h18V9 M5 12v8h14v-8 M10 20v-5h4v5"),
+        ("Frontend", "Commerce", "Buying", "我的購買", "M5 8h14l1 12H4z M9 9V6a3 3 0 0 1 6 0v3"),
+        ("Frontend", "Commerce", "Selling", "我的銷售", "M3 5h12v12H3z M15 9h3l3 4v4h-6 M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4 M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4")
+    };
+    if (isAdministrator)
+    {
+        memberLinks.Add(("Backend", "Dashboard", "Index", "後台管理", "M12 3l8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6z M9 12l2 2 4-4"));
+    }
 }
 
 @section Styles {
@@ -36,24 +47,40 @@
                 <button type="submit">搜尋</button>
             </form>
             <div class="ecs-header-actions">
-                <a asp-area="Frontend" asp-controller="Listings" asp-action="Index" class="ecs-sell-link">刊登商品</a>
-                <a asp-area="Frontend" asp-controller="Commerce" asp-action="Cart">購物車</a>
-                <details class="ecs-account-menu">
-                    <summary>會員</summary>
-                    <div class="ecs-account-links">
-                        <span class="text-break fw-semibold">@(User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? User.Identity?.Name)</span>
-                        <a asp-area="Frontend" asp-controller="MyStore" asp-action="Index">我的賣場</a>
-                        <a asp-area="Frontend" asp-controller="Commerce" asp-action="Buying">我的購買</a>
-                        <a asp-area="Frontend" asp-controller="Commerce" asp-action="Selling">我的銷售</a>
-                        @if (isAdministrator)
+                <a asp-area="Frontend" asp-controller="Commerce" asp-action="Cart" class="ecs-cart-link"
+                   data-cart-summary-url="@Url.Content("~/api/commerce/cart")" aria-label="購物車" title="購物車">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M2.5 3.5h2l2.3 11h12.5l2-8H5.1" />
+                        <circle cx="8.5" cy="19.5" r="1" />
+                        <circle cx="18" cy="19.5" r="1" />
+                    </svg>
+                    <span class="ecs-cart-badge" aria-hidden="true" hidden></span>
+                    <span class="visually-hidden" role="status" data-cart-status></span>
+                </a>
+                <div class="dropdown ecs-account-menu">
+                    <button id="ecs-account-toggle" type="button" class="ecs-account-toggle dropdown-toggle"
+                            data-bs-toggle="dropdown" aria-expanded="false">會員</button>
+                    <ul class="dropdown-menu dropdown-menu-end ecs-account-links" aria-labelledby="ecs-account-toggle">
+                        @foreach (var item in memberLinks)
                         {
-                            <a asp-area="Backend" asp-controller="Dashboard" asp-action="Index">後台管理</a>
+                            <li>
+                                <a asp-area="@item.Area" asp-controller="@item.Controller" asp-action="@item.Action" class="dropdown-item">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="@item.Icon" /></svg>
+                                    <span>@item.Label</span>
+                                </a>
+                            </li>
                         }
-                        <form asp-area="Auth" asp-controller="Login" asp-action="Logout" method="post">
-                            <button type="submit" class="btn btn-outline-secondary btn-sm">登出</button>
-                        </form>
-                    </div>
-                </details>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li>
+                            <form asp-area="Auth" asp-controller="Login" asp-action="Logout" method="post">
+                                <button type="submit" class="dropdown-item">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5v16h5 M9 12h12 M17 8l4 4-4 4" /></svg>
+                                    <span>登出</span>
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
             </div>
         </div>
     </header>
@@ -65,6 +92,7 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/frontend/cart-badge.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 }
 

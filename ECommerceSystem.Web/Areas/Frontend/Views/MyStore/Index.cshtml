@@ -9,11 +9,7 @@
 <section class="frontend-content my-store-content w-100 mx-auto py-4">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <h1 class="h3 mb-0">我的賣場</h1>
-        <div class="d-flex flex-wrap gap-2">
-            <a id="store-preview" data-stores-url="@Url.Content("~/Stores/")" class="btn btn-outline-success" hidden>查看賣場</a>
-            <a id="store-product-management" asp-area="Frontend" asp-controller="Listings" asp-action="Index"
-           class="btn btn-outline-success" hidden>商品管理</a>
-        </div>
+        <a id="store-preview" data-stores-url="@Url.Content("~/Stores/")" class="btn btn-outline-success" hidden>查看賣場</a>
     </div>
     <section class="card border-0 shadow-sm mb-3 store-media-card" id="store-media-editor"
              data-api-url="@Url.Content("~/api/store-images/")" aria-labelledby="store-media-title" hidden>

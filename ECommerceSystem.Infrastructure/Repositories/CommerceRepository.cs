@@ -11,10 +11,16 @@ public sealed class CommerceRepository(IUnitOfWork work) : ICommerceRepository
         (await work.Connection.QueryAsync<CartItem>(Command($"""
             SELECT l.UIDLISTINGID AS ListingId, s.UIDOWNERACCTID AS SellerId, s.NVCHNAME AS StoreName,
                    l.NVCHTITLE AS Title, l.DECPRICE AS Price, l.TINYSTATUS AS Status, l.RVROWVERSION AS Version,
-                   c.INTQUANTITY AS Quantity, l.INTAVAILABLEQTY AS AvailableQuantity
+                   c.INTQUANTITY AS Quantity, l.INTAVAILABLEQTY AS AvailableQuantity, cover.UIDIMAGEID AS CoverImageId,
+                   s.UIDSTOREID AS StoreId, CAST(CASE WHEN s.VARBAVATAR IS NULL THEN 0 ELSE 1 END AS bit) AS StoreHasAvatar
             FROM dbo.ECSCARTITMTBL c {(lockItems ? "WITH (UPDLOCK, HOLDLOCK)" : "")}
             JOIN dbo.ECSLISTBL l ON l.UIDLISTINGID = c.UIDLISTINGID
             JOIN dbo.ECSSTORTBL s ON s.UIDSTOREID = l.UIDSTOREID
+            OUTER APPLY (
+                SELECT TOP (1) i.UIDIMAGEID FROM dbo.ECSLIMGTBL i
+                WHERE i.UIDLISTINGID = l.UIDLISTINGID AND l.TINYSTATUS = 1 AND i.VARBIMAGE IS NOT NULL
+                ORDER BY i.INTSORTORDER
+            ) cover
             WHERE c.UIDBUYERACCTID = @Buyer ORDER BY c.DTMADDEDAT DESC, l.UIDLISTINGID;
             """, new { buyer }, ct))).AsList();
 

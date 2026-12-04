@@ -40,6 +40,7 @@
                 await request(root.dataset.cartUrl + id, {
                     method: "PUT", headers: { RequestVerificationToken: token }
                 });
+                document.dispatchEvent(new CustomEvent("cart:changed"));
                 feedback.textContent = "已加入購物車。";
                 button.textContent = "已加入";
                 onAdded();

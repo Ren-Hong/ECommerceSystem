@@ -3,7 +3,9 @@
     ViewData["Title"] = "購物車";
 }
 <section id="commerce-page" class="market-shell" data-page="cart"
-         data-api="@Url.Content("~/api/commerce")" data-orders="@Url.Content("~/Orders/")">
+         data-api="@Url.Content("~/api/commerce")" data-orders="@Url.Content("~/Orders/")"
+         data-images-url="@Url.Content("~/api/listing-images/")"
+         data-store-images-url="@Url.Content("~/api/store-images/")">
     @Html.AntiForgeryToken()
     <header class="market-page-header">
         <div><h1>購物車</h1><p>選取同一位賣家的商品，一起結帳。</p></div>

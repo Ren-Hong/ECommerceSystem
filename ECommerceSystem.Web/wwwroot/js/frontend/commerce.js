@@ -62,9 +62,11 @@
 
     async function renderCart() {
         const items = await request("/cart");
+        document.dispatchEvent(new CustomEvent("cart:changed", { detail: items }));
         content.replaceChildren();
         message(items.length ? "" : "購物車目前是空的。");
         const groups = new Map();
+        let cartBusy = false;
         for (const item of items) {
             if (!groups.has(item.sellerId)) groups.set(item.sellerId, []);
             groups.get(item.sellerId).push(item);
@@ -72,19 +74,48 @@
 
         for (const group of groups.values()) {
             const panel = element("section", "market-panel");
-            panel.append(element("h2", "h5 mb-3", group[0].storeName));
+            const { storeName, storeId, storeHasAvatar } = group[0];
+            const heading = element("h2", "h5 mb-3 d-flex align-items-center gap-2");
+            const initial = Array.from(storeName.trim())[0] || "賣";
+            const avatar = element("span", "resale-card-avatar", initial);
+            avatar.setAttribute("aria-hidden", "true");
+            if (storeHasAvatar) {
+                const photo = element("img", "");
+                photo.alt = "";
+                photo.loading = "lazy";
+                photo.addEventListener("error", () => avatar.replaceChildren(initial), { once: true });
+                photo.src = root.dataset.storeImagesUrl + storeId + "/avatar";
+                avatar.replaceChildren(photo);
+            }
+            heading.append(avatar, element("span", "text-break", storeName));
+            panel.append(heading);
             const selections = [];
             for (const item of group) {
-                const row = element("div", "market-line");
+                const row = element("div", "market-line market-cart-line");
                 const label = element("label", "market-line-label");
                 const check = element("input", "form-check-input");
                 check.type = "checkbox";
                 check.checked = item.status === 1 && item.quantity <= item.availableQuantity;
                 check.disabled = !check.checked;
-                label.append(check, element("span", "text-break", item.title));
-                if (check.disabled) label.append(element("small", "market-muted", " 暫不可結帳"));
-                const quantity = element("input", "form-control form-control-sm");
+                const thumbnail = element("span", "market-cart-thumbnail");
+                thumbnail.setAttribute("aria-hidden", "true");
+                if (item.coverImageId) {
+                    const photo = element("img", "");
+                    photo.alt = "";
+                    photo.loading = "lazy";
+                    photo.addEventListener("error", () => photo.remove(), { once: true });
+                    photo.src = root.dataset.imagesUrl + item.coverImageId;
+                    thumbnail.append(photo);
+                }
+                const product = element("span", "text-break");
+                product.append(element("span", "d-block", item.title));
+                const unavailable = element("small", "market-muted", "暫不可結帳");
+                unavailable.hidden = !check.disabled;
+                product.append(unavailable);
+                label.append(check, thumbnail, product);
+                const quantity = element("input", "market-cart-quantity-input");
                 quantity.type = "number";
+                quantity.required = true;
                 quantity.min = 1;
                 quantity.max = Math.min(item.availableQuantity, 999999);
                 quantity.step = 1;
@@ -92,18 +123,74 @@
                 quantity.disabled = item.status !== 1 || item.availableQuantity === 0;
                 quantity.setAttribute("aria-label", item.title + "的購買件數");
                 selections.push({ check, item, quantity });
-                const controls = element("div", "d-flex align-items-center gap-2 flex-wrap");
-                const save = button("更新件數", async () => {
-                    if (!quantity.reportValidity()) return;
-                    await request("/cart/" + item.listingId + "?quantity=" + quantity.valueAsNumber, "PUT");
-                    await renderCart();
-                }, true);
-                save.disabled = quantity.disabled;
-                controls.append(quantity, save);
-                row.append(label, controls, element("span", "market-amount", money.format(item.price * item.quantity)),
+                const controls = element("div", "market-cart-quantity");
+                const steppers = element("div", "market-cart-steppers");
+                const increase = element("button", "market-cart-step-up");
+                const decrease = element("button", "market-cart-step-down");
+                increase.type = decrease.type = "button";
+                increase.setAttribute("aria-label", "增加「" + item.title + "」的件數");
+                decrease.setAttribute("aria-label", "減少「" + item.title + "」的件數");
+                const amount = element("span", "market-amount", money.format(item.price * item.quantity));
+                function updateSteppers() {
+                    increase.disabled = quantity.disabled || item.quantity >= Number(quantity.max);
+                    decrease.disabled = quantity.disabled || item.quantity <= Number(quantity.min);
+                }
+                async function saveQuantity() {
+                    if (cartBusy || quantity.valueAsNumber === item.quantity) {
+                        quantity.value = item.quantity;
+                        return;
+                    }
+                    if (!quantity.checkValidity()) {
+                        message("購買件數須介於 1 和 " + quantity.max + " 件。", true);
+                        quantity.value = item.quantity;
+                        return;
+                    }
+                    const nextQuantity = quantity.valueAsNumber;
+                    cartBusy = true;
+                    quantity.readOnly = true;
+                    controls.setAttribute("aria-busy", "true");
+                    message();
+                    try {
+                        await request("/cart/" + item.listingId + "?quantity=" + nextQuantity, "PUT");
+                        item.quantity = nextQuantity;
+                        if (check.disabled) check.checked = true;
+                        check.disabled = false;
+                        unavailable.hidden = true;
+                        amount.textContent = money.format(item.price * item.quantity);
+                        updateTotal();
+                        document.dispatchEvent(new CustomEvent("cart:changed", { detail: items }));
+                    } catch (error) {
+                        message(error.message, true);
+                    } finally {
+                        quantity.value = item.quantity;
+                        quantity.readOnly = false;
+                        controls.removeAttribute("aria-busy");
+                        updateSteppers();
+                        cartBusy = false;
+                    }
+                }
+                quantity.addEventListener("change", saveQuantity);
+                quantity.addEventListener("keydown", event => {
+                    if (event.key === "Enter") quantity.blur();
+                });
+                for (const [stepper, offset] of [[increase, 1], [decrease, -1]]) {
+                    stepper.addEventListener("click", () => {
+                        if (cartBusy) return;
+                        quantity.value = item.quantity + offset;
+                        saveQuantity();
+                    });
+                }
+                updateSteppers();
+                steppers.append(increase, decrease);
+                controls.append(quantity, steppers);
+                row.append(label, controls, amount,
                     button("移除", async () => {
-                        await request("/cart/" + item.listingId, "DELETE");
-                        await renderCart();
+                        if (cartBusy) return;
+                        cartBusy = true;
+                        try {
+                            await request("/cart/" + item.listingId, "DELETE");
+                            await renderCart();
+                        } finally { cartBusy = false; }
                     }, true));
                 panel.append(row);
             }
@@ -113,17 +200,17 @@
             let checkoutId = null;
             const checkout = button("建立訂單", async () => {
                 const choices = selections.filter(choice => choice.check.checked);
-                if (choices.some(({ item, quantity }) => quantity.valueAsNumber !== item.quantity)) {
-                    message("請先按「更新件數」，再建立訂單。", true);
-                    return;
-                }
+                if (cartBusy || choices.some(({ item, quantity }) => quantity.valueAsNumber !== item.quantity)) return;
                 const selected = Object.fromEntries(choices
                     .map(({ item }) => [item.listingId, item.version]));
                 const quantities = Object.fromEntries(choices
                     .map(({ item }) => [item.listingId, item.quantity]));
                 checkoutId ??= crypto.randomUUID();
-                const order = await request("/orders", "POST", { orderId: checkoutId, selections: selected, quantities });
-                window.location.assign(root.dataset.orders + order.orderId);
+                cartBusy = true;
+                try {
+                    const order = await request("/orders", "POST", { orderId: checkoutId, selections: selected, quantities });
+                    window.location.assign(root.dataset.orders + order.orderId);
+                } finally { cartBusy = false; }
             });
             function updateTotal() {
                 checkoutId = null;
