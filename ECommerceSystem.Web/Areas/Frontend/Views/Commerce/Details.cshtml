@@ -1,0 +1,21 @@
+@model Guid
+@{
+    Layout = "/Areas/Frontend/Views/Shared/_FrontendLayout.cshtml";
+    ViewData["Title"] = "訂單明細";
+}
+<section id="commerce-page" class="market-shell" data-page="details" data-id="@Model"
+         data-api="@Url.Content("~/api/commerce")"
+         data-buying-url="@Url.Action("Buying", "Commerce", new { area = "Frontend" })"
+         data-selling-url="@Url.Action("Selling", "Commerce", new { area = "Frontend" })">
+    @Html.AntiForgeryToken()
+    <header class="market-page-header">
+        <h1>訂單明細</h1>
+        <a id="order-return" class="market-button market-button-secondary" hidden>返回訂單列表</a>
+    </header>
+    <p id="commerce-feedback" class="market-feedback" role="status">正在載入訂單…</p>
+    <div id="commerce-content" class="market-stack"></div>
+</section>
+@section Scripts {
+    <script src="~/js/frontend/commerce.js" asp-append-version="true" defer></script>
+}
+

@@ -1,0 +1,18 @@
+@{
+    Layout = "/Areas/Frontend/Views/Shared/_FrontendLayout.cshtml";
+    ViewData["Title"] = "購物車";
+}
+<section id="commerce-page" class="market-shell" data-page="cart"
+         data-api="@Url.Content("~/api/commerce")" data-orders="@Url.Content("~/Orders/")">
+    @Html.AntiForgeryToken()
+    <header class="market-page-header">
+        <div><h1>購物車</h1><p>選取同一位賣家的商品，一起結帳。</p></div>
+        <a asp-area="" asp-controller="Home" asp-action="Index" class="market-button market-button-secondary">繼續逛商城</a>
+    </header>
+    <p id="commerce-feedback" class="market-feedback" role="status">正在載入購物車…</p>
+    <div id="commerce-content" class="market-stack"></div>
+</section>
+@section Scripts {
+    <script src="~/js/frontend/commerce.js" asp-append-version="true" defer></script>
+}
+

@@ -1,0 +1,40 @@
+@model ECommerceSystem.Web.Areas.Auth.Models.RegisterInput
+@{ ViewData["Title"] = "註冊帳戶"; }
+
+<main class="login-page">
+    <section class="card login-card" aria-labelledby="register-title">
+        <div class="card-body">
+            <header class="login-brand">
+                <span class="ecs-brand-mark" aria-hidden="true">ECS</span>
+                <h1 id="register-title">註冊帳戶</h1>
+            </header>
+
+            <form asp-area="Auth" asp-controller="Register" asp-action="Index" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+                <div class="login-field mb-3">
+                    <label asp-for="Username" class="form-label fw-bold"></label>
+                    <input asp-for="Username" class="form-control login-input" autocomplete="username" maxlength="50" required />
+                    <span asp-validation-for="Username" class="text-danger"></span>
+                </div>
+                <div class="login-field mb-3">
+                    <label asp-for="DisplayName" class="form-label fw-bold"></label>
+                    <input asp-for="DisplayName" class="form-control login-input" autocomplete="nickname" maxlength="100" required />
+                    <span asp-validation-for="DisplayName" class="text-danger"></span>
+                </div>
+                <div class="login-field mb-4">
+                    <label asp-for="Password" class="form-label fw-bold"></label>
+                    <div class="login-password-field">
+                        <input asp-for="Password" class="form-control login-input" autocomplete="new-password"
+                               aria-describedby="password-rule" minlength="8" maxlength="72" required />
+                        <button type="button" class="login-password-toggle" id="toggle-password"
+                                aria-controls="Password" aria-label="顯示密碼" hidden>顯示</button>
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                    <small id="password-rule" class="login-field-hint">至少 8 個字元，最多 72 個 UTF-8 位元組。</small>
+                </div>
+                <button type="submit" class="btn login-button w-100">註冊</button>
+                <a asp-area="Auth" asp-controller="Login" asp-action="Index" class="login-link">返回登入</a>
+            </form>
+        </div>
+    </section>
+</main>

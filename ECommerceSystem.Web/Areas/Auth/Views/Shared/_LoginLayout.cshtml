@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is string title ? $"{title} | 電子商務系統" : "電子商務系統")</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/brand.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/login/index.css" asp-append-version="true" />
+    <script src="~/js/auth/login.js" asp-append-version="true" defer></script>
+</head>
+<body class="login-layout">
+    @RenderBody()
+</body>
+</html>
+
+

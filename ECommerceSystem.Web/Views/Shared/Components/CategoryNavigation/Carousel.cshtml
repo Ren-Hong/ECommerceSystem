@@ -1,0 +1,29 @@
+@model ECommerceSystem.Web.ViewComponents.CategoryNavigationModel
+@{
+    var query = Context.Request.Query["q"].ToString();
+    var current = Guid.TryParse(Context.Request.Query["categoryId"], out var selected) ? selected : (Guid?)null;
+
+    string? Link(Guid? categoryId) => Model.StoreId is Guid storeId
+        ? Url.Action("Index", "Storefront", new { area = "Frontend", id = storeId, categoryId, q = query })
+        : Url.Action("Index", "Home", new { area = "", categoryId, q = query });
+}
+
+<nav class="ecs-category-carousel" aria-label="商品分類">
+    <button type="button" class="ecs-category-prev" aria-label="往左瀏覽分類" hidden></button>
+    <div class="swiper ecs-category-track">
+        <div class="swiper-wrapper">
+            <a class="swiper-slide ecs-category-link" href="@Link(null)" aria-current="@(current is null ? "page" : null)">
+                @await Html.PartialAsync("_CategoryIcon", "All")
+                <span>全部商品</span>
+            </a>
+            @foreach (var category in Model.Categories)
+            {
+                <a class="swiper-slide ecs-category-link" href="@Link(category.CategoryId)" aria-current="@(current == category.CategoryId ? "page" : null)">
+                    @await Html.PartialAsync("_CategoryIcon", category.Icon.ToString())
+                    <span>@category.Name</span>
+                </a>
+            }
+        </div>
+    </div>
+    <button type="button" class="ecs-category-next" aria-label="往右瀏覽分類" hidden></button>
+</nav>

@@ -1,0 +1,75 @@
+@using ECommerceSystem.Domain.Accounts
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var isAdministrator = User.IsInRole(Account.AdministratorLevel);
+    var storeId = ViewData["StoreId"] as Guid?;
+    var searchUrl = storeId.HasValue
+        ? Url.Action("Index", "Storefront", new { area = "Frontend", id = storeId.Value })
+        : Url.Action("Index", "Home", new { area = "" });
+    var categoryId = Context.Request.Query["categoryId"].ToString();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/frontend/layout.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/frontend/marketplace.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+}
+
+<div class="frontend-layout">
+    <header class="ecs-site-header">
+        <div class="ecs-page-frame ecs-header-main">
+            <div class="ecs-header-identity">
+            <a asp-area="" asp-controller="Home" asp-action="Index" class="ecs-header-brand" aria-label="ECS 二手市集首頁">
+                <span class="ecs-brand-mark" aria-hidden="true">ECS</span>
+                <span>二手市集</span>
+            </a>
+            </div>
+            <form role="search" action="@searchUrl" method="get" class="ecs-header-search resale-search">
+                <span class="resale-search-icon" aria-hidden="true"></span>
+                <label class="visually-hidden" for="marketplace-search">搜尋商品</label>
+                <input id="marketplace-search" name="q" type="search"
+                       placeholder="搜尋商品或賣場" value="@Context.Request.Query["q"]" />
+                @if (Guid.TryParse(categoryId, out var selectedCategory))
+                {
+                    <input name="categoryId" type="hidden" value="@selectedCategory" />
+                }
+                <button type="submit">搜尋</button>
+            </form>
+            <div class="ecs-header-actions">
+                <a asp-area="Frontend" asp-controller="Listings" asp-action="Index" class="ecs-sell-link">刊登商品</a>
+                <a asp-area="Frontend" asp-controller="Commerce" asp-action="Cart">購物車</a>
+                <details class="ecs-account-menu">
+                    <summary>會員</summary>
+                    <div class="ecs-account-links">
+                        <span class="text-break fw-semibold">@(User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? User.Identity?.Name)</span>
+                        <a asp-area="Frontend" asp-controller="MyStore" asp-action="Index">我的賣場</a>
+                        <a asp-area="Frontend" asp-controller="Commerce" asp-action="Buying">我的購買</a>
+                        <a asp-area="Frontend" asp-controller="Commerce" asp-action="Selling">我的銷售</a>
+                        @if (isAdministrator)
+                        {
+                            <a asp-area="Backend" asp-controller="Dashboard" asp-action="Index">後台管理</a>
+                        }
+                        <form asp-area="Auth" asp-controller="Login" asp-action="Logout" method="post">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">登出</button>
+                        </form>
+                    </div>
+                </details>
+            </div>
+        </div>
+    </header>
+    <main class="frontend-body" id="main-content">
+        <div class="ecs-page-frame">
+            @RenderBody()
+        </div>
+    </main>
+</div>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}
+
+
+
+
+
+

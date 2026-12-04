@@ -1,0 +1,48 @@
+@using ECommerceSystem.Domain.Accounts
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/backend/layout.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+}
+
+<div class="backend-layout">
+    <header class="backend-header shadow-sm px-4 py-3">
+        <span class="backend-system-name fw-bold d-inline-flex align-items-center gap-2">
+            <span class="ecs-brand-mark" aria-hidden="true">ECS</span>
+            電子商務系統
+        </span>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small fw-semibold me-2">登入者：@(User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? "未設定姓名")</span>
+            <span class="small fw-semibold me-2">權限：@(User.IsInRole(Account.AdministratorLevel) ? Account.AdministratorLevel : "一般使用者")</span>
+            <a asp-area="" asp-controller="Home" asp-action="Index" class="btn backend-frontend-button btn-sm">前台作業</a>
+            <form asp-area="Auth" asp-controller="Login" asp-action="Logout" method="post" class="m-0">
+                <button type="submit" class="btn btn-secondary btn-sm">登出</button>
+            </form>
+        </div>
+    </header>
+
+    <div class="backend-body">
+        <aside class="backend-sidebar" aria-label="後台側邊導覽">
+            <div class="backend-sidebar-heading">功能選單</div>
+            <nav class="backend-sidebar-nav" aria-label="後台功能選單">
+                <a asp-area="Backend" asp-controller="Dashboard" asp-action="Index"
+                   class="backend-sidebar-item @(ViewContext.RouteData.Values["controller"] is "Dashboard" ? "active" : null)">管理首頁</a>
+                <a asp-area="Backend" asp-controller="Categories" asp-action="Index"
+                   class="backend-sidebar-item @(ViewContext.RouteData.Values["controller"] is "Categories" ? "active" : null)">平台分類</a>
+            </nav>
+        </aside>
+        <main class="backend-content p-4" id="main-content">
+            @RenderBody()
+        </main>
+    </div>
+</div>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}
+
+
+

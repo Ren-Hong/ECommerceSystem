@@ -1,0 +1,103 @@
+@using ECommerceSystem.Domain.Listings
+@{
+    Layout = "/Areas/Frontend/Views/Shared/_FrontendLayout.cshtml";
+    ViewData["Title"] = "商品管理";
+}
+
+<section id="listing-management" class="market-shell" data-api-url="@Url.Content("~/api/listings")" data-categories-url="@Url.Content("~/api/categories")" data-images-url="@Url.Content("~/api/listing-images/")"
+         data-photo-swipe-url="@Url.Content("~/lib/photoswipe/5.4.4/photoswipe.esm.min.js")">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1">商品管理</h1>
+            <p id="listing-count" class="market-muted mb-0" aria-live="polite"></p>
+        </div>
+        <a asp-area="Frontend" asp-controller="MyStore" asp-action="Index" class="btn btn-outline-success">返回我的賣場</a>
+    </div>
+    <div id="listing-feedback" class="alert alert-info" role="status">正在載入商品…</div>
+    <div id="listing-actions" class="mb-3" hidden>
+        <button id="new-listing" type="button" class="btn btn-success">新增商品</button>
+        <button id="reload-listings" type="button" class="btn btn-outline-success">重新整理</button>
+    </div>
+    <div id="listing-form-modal" class="modal fade" tabindex="-1" aria-labelledby="listing-form-title">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <form id="listing-form" class="modal-content" method="post" asp-antiforgery="true">
+                <div class="modal-header">
+                    <h2 id="listing-form-title" class="modal-title h5">新增商品</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉編輯"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="listing-form-error" class="alert alert-danger" role="alert" hidden></p>
+                    <div class="mb-3">
+                        <label for="listing-title" class="form-label fw-semibold">商品名稱</label>
+                        <input id="listing-title" class="form-control" maxlength="@Listing.MaxTitleLength" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="listing-category" class="form-label fw-semibold">商品分類</label>
+                        <select id="listing-category" class="form-select" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="listing-price" class="form-label fw-semibold">價格（新臺幣）</label>
+                        <input id="listing-price" class="form-control" type="number" inputmode="decimal"
+                               min="0" step="0.01" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="listing-stock" class="form-label fw-semibold">可販售庫存</label>
+                        <input id="listing-stock" class="form-control" type="number" inputmode="numeric"
+                               min="1" max="@Listing.MaxQuantity" step="1" value="1" required />
+                    </div>
+                    <div>
+                        <label for="listing-description" class="form-label fw-semibold">商品介紹</label>
+                        <textarea id="listing-description" class="form-control" rows="4" maxlength="@Listing.MaxDescriptionLength"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                    <button id="save-listing" type="submit" class="btn btn-success">上架</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="listing-items" class="managed-listings"></div>
+    <div id="listing-image-editor" class="modal fade market-image-editor" tabindex="-1" aria-labelledby="listing-image-title">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="listing-image-title" class="modal-title h5"></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉照片管理"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="listing-image-form">
+                        <label for="listing-image-files" class="form-label fw-semibold">新增商品照片</label>
+                        <input id="listing-image-files" class="form-control" type="file" accept="image/jpeg,image/png,image/webp"
+                               multiple required />
+                        <button type="submit" class="market-button mt-3">上傳圖片</button>
+                    </form>
+                    <p id="listing-image-feedback" class="market-feedback market-error mt-3" role="alert" hidden></p>
+                    <div id="listing-image-grid" class="market-gallery"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/photoswipe/5.4.4/photoswipe.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/filepond/4.32.15/filepond.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/filepond-plugin-image-preview/4.6.12/filepond-plugin-image-preview.min.css" asp-append-version="true" />
+}
+@section Scripts {
+    <script src="~/lib/filepond/4.32.15/filepond.min.js" asp-append-version="true" defer></script>
+    <script src="~/lib/filepond-plugin-image-preview/4.6.12/filepond-plugin-image-preview.min.js" asp-append-version="true" defer></script>
+    <script src="~/lib/justified-layout/4.1.0/justified-layout.min.js" asp-append-version="true" defer></script>
+    <script src="~/lib/sortablejs/1.15.6/Sortable.min.js" asp-append-version="true" defer></script>
+    <script src="~/js/frontend/listings.js" asp-append-version="true" defer></script>
+}
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,44 @@
+@{
+    ViewData["Title"] = "平台商品分類";
+}
+<section id="category-admin" data-api="@Url.Content("~/api/admin/categories")">
+    <h1 class="h3 mb-3">平台商品分類</h1>
+    <p class="mb-3">啟用中的分類會出現在商城頁首和商品刊登選單。停用後，既有商品仍可從全部商品找到。</p>
+    <p id="category-feedback" role="status">正在載入分類…</p>
+    <div id="category-rows" class="d-grid gap-2"></div>
+    <template id="category-row">
+        <form class="card border-0 shadow-sm p-3">
+            <div class="d-flex flex-wrap gap-3 align-items-end">
+                <label class="form-label mb-0">分類名稱<input name="name" class="form-control" maxlength="50" required /></label>
+                <label class="form-label mb-0">顯示順序<input name="sortOrder" class="form-control" type="number" min="0" step="1" required /></label>
+                <label class="form-label mb-0">圖示
+                    <select name="icon" class="form-select">
+                        <option value="0">通用包裹</option>
+                        <option value="1">相機</option>
+                        <option value="2">手機</option>
+                        <option value="3">衣服</option>
+                        <option value="4">房屋</option>
+                        <option value="5">書本</option>
+                        <option value="6">球類</option>
+                        <option value="7">玩具積木</option>
+                        <option value="8">遊戲手把</option>
+                        <option value="9">耳機</option>
+                        <option value="10">寵物腳印</option>
+                        <option value="11">音符</option>
+                        <option value="12">保養瓶</option>
+                        <option value="13">扳手</option>
+                        <option value="14">提包</option>
+                    </select>
+                </label>
+                <label class="form-check mb-2"><input name="isActive" type="checkbox" class="form-check-input" />啟用</label>
+                <button class="btn btn-primary" type="submit">儲存</button>
+            </div>
+        </form>
+    </template>
+    @Html.AntiForgeryToken()
+</section>
+@section Scripts {
+    <script src="~/js/backend/categories.js" asp-append-version="true" defer></script>
+}
+
+

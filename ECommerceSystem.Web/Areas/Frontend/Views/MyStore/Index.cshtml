@@ -1,0 +1,77 @@
+@model ECommerceSystem.Web.Areas.Frontend.Models.StoreInput
+@using ECommerceSystem.Domain.Stores
+
+@{
+    Layout = "/Areas/Frontend/Views/Shared/_FrontendLayout.cshtml";
+    ViewData["Title"] = "我的賣場";
+}
+
+<section class="frontend-content my-store-content w-100 mx-auto py-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h1 class="h3 mb-0">我的賣場</h1>
+        <div class="d-flex flex-wrap gap-2">
+            <a id="store-preview" data-stores-url="@Url.Content("~/Stores/")" class="btn btn-outline-success" hidden>查看賣場</a>
+            <a id="store-product-management" asp-area="Frontend" asp-controller="Listings" asp-action="Index"
+           class="btn btn-outline-success" hidden>商品管理</a>
+        </div>
+    </div>
+    <section class="card border-0 shadow-sm mb-3 store-media-card" id="store-media-editor"
+             data-api-url="@Url.Content("~/api/store-images/")" aria-labelledby="store-media-title" hidden>
+        <div class="card-body p-4">
+            <h2 id="store-media-title" class="h5">賣場外觀</h2>
+            <p class="small text-body-secondary">支援 JPEG、PNG、WebP，每張最多 4 MB。頭像建議用正方形。</p>
+            <div class="store-media-grid">
+                @foreach (var slot in new[] { (Key: "avatar", Name: "賣場頭像"), (Key: "cover", Name: "賣場封面") })
+                {
+                    <form data-store-media="@slot.Key" method="post" enctype="multipart/form-data">
+                        <h3 class="h6">@slot.Name</h3>
+                        <div class="store-media-preview store-media-@slot.Key">
+                            <img alt="@slot.Name" hidden />
+                            <span>尚未設定</span>
+                        </div>
+                        <label class="visually-hidden" for="store-file-@slot.Key">選擇@(slot.Name)圖片</label>
+                        <input id="store-file-@slot.Key" name="file" class="form-control form-control-sm"
+                               type="file" accept="image/jpeg,image/png,image/webp"
+                               aria-describedby="@(slot.Key == "cover" ? "store-cover-hint" : null)" required />
+                        @if (slot.Key == "cover")
+                        {
+                            <p id="store-cover-hint" class="form-text mb-0">建議使用 1600 × 400 px（4:1）的橫式圖片。</p>
+                        }
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <button type="submit" class="btn btn-sm btn-success">上傳@(slot.Name)</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-remove-image hidden>移除@(slot.Name)</button>
+                        </div>
+                        <p class="small mt-2 mb-0" role="status"></p>
+                    </form>
+                }
+            </div>
+        </div>
+    </section>
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <div id="my-store-feedback" class="alert alert-info" role="status">正在載入賣場資料…</div>
+            <noscript><p>請啟用 JavaScript 以建立或編輯賣場。</p></noscript>
+            <form id="my-store-form" data-api-url="@Url.Content("~/api/my-store")" method="post" asp-antiforgery="true" hidden>
+                <fieldset disabled>
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label fw-semibold"></label>
+                        <input asp-for="Name" class="form-control" maxlength="@Store.MaxNameLength" required />
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Description" class="form-control" rows="5"
+                                  maxlength="@Store.MaxDescriptionLength"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success">建立賣場</button>
+                </fieldset>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/frontend/my-store.js" asp-append-version="true" defer></script>
+}
+
+
+

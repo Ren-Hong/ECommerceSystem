@@ -1,0 +1,20 @@
+@{
+    ViewData["Title"] = "管理首頁";
+}
+<section id="admin-overview" data-api="@Url.Content("~/api/admin/dashboard")">
+    <h1 class="h3 mb-1">市集營運總覽</h1>
+    <p class="mb-4">查看會員、賣場、商品與訂單概況。</p>
+    <p id="admin-overview-status" role="status">正在載入營運資料…</p>
+    <div id="admin-overview-metrics" class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3" hidden>
+        <div class="col"><div class="card border-0 shadow-sm p-3"><span>會員</span><strong class="fs-2" data-metric="accounts"></strong></div></div>
+        <div class="col"><div class="card border-0 shadow-sm p-3"><span>賣場</span><strong class="fs-2" data-metric="stores"></strong></div></div>
+        <div class="col"><div class="card border-0 shadow-sm p-3"><span>上架商品</span><strong class="fs-2" data-metric="listed"></strong></div></div>
+        <div class="col"><div class="card border-0 shadow-sm p-3"><span>待付款</span><strong class="fs-2" data-metric="pendingPayment"></strong></div></div>
+        <div class="col"><div class="card border-0 shadow-sm p-3"><span>待出貨</span><strong class="fs-2" data-metric="awaitingShipment"></strong></div></div>
+        <div class="col"><div class="card border-0 shadow-sm p-3"><span>已完成訂單</span><strong class="fs-2" data-metric="completed"></strong></div></div>
+    </div>
+</section>
+@section Scripts {
+    <script src="~/js/backend/overview.js" asp-append-version="true" defer></script>
+}
+

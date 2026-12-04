@@ -1,0 +1,32 @@
+@model bool
+@{
+    Layout = "/Areas/Frontend/Views/Shared/_FrontendLayout.cshtml";
+    ViewData["Title"] = Model ? "我的購買" : "我的銷售";
+}
+<section id="commerce-page" class="market-shell" data-page="orders" data-buying="@(Model ? "true" : "false")"
+         data-api="@Url.Content("~/api/commerce")" data-orders="@Url.Content("~/Orders/")">
+    @Html.AntiForgeryToken()
+    <header class="market-page-header">
+        <div>
+            <h1>@ViewData["Title"]</h1>
+            <p>@(Model ? "查看付款、出貨和收貨進度。" : "查看買家的訂單並安排出貨。")</p>
+        </div>
+    </header>
+    <p id="commerce-feedback" class="market-feedback" role="status">正在載入訂單…</p>
+    <div id="commerce-content" class="market-stack"></div>
+    <div class="modal fade" id="order-details-modal" tabindex="-1" aria-labelledby="order-details-modal-title" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="order-details-modal-title">訂單明細</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉訂單明細"></button>
+                </div>
+                <div id="order-details-modal-body" class="modal-body"></div>
+            </div>
+        </div>
+    </div>
+</section>
+@section Scripts {
+    <script src="~/js/frontend/commerce.js" asp-append-version="true" defer></script>
+}
+
