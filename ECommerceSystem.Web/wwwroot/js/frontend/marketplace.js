@@ -58,18 +58,22 @@
         const url = root.dataset.productsUrl + item.listingId;
         const photoLink = element("a", "resale-card-photo");
         photoLink.href = url;
+        photoLink.dataset.productPreview = item.listingId;
         photoLink.setAttribute("aria-label", "查看「" + item.title + "」");
         photoLink.append(item.coverImageId ? image(item.coverImageId, "") :
             element("div", "resale-photo-empty", "尚無商品照片"));
         const name = element("a", "resale-card-title", item.title);
         name.href = url;
+        name.dataset.productPreview = item.listingId;
         const title = element("h3", "");
         title.append(name);
         const store = element("a", "resale-store-link resale-card-store");
         renderStoreLink(store, item);
 
         const body = element("div", "resale-card-body");
-        body.append(title, element("strong", "resale-card-price", money.format(item.price)), store);
+        const heading = element("div", "resale-card-heading");
+        heading.append(title, element("strong", "resale-card-price", money.format(item.price)));
+        body.append(heading, store);
         article.append(photoLink, body);
 
         if (!item.isOwner) {
@@ -277,8 +281,7 @@
         store.append(avatar, element("span", "", item.storeName));
     }
 
-    function renderGallery(item, ids) {
-        const gallery = document.getElementById("product-image");
+    function renderGallery(gallery, item, ids, { signal, photoHost, onViewerChange }) {
         const stage = element("div", "resale-gallery-stage");
         gallery.append(stage);
 
@@ -309,9 +312,15 @@
             try {
                 const { decodeProductPhoto, showProductPhotos } = await import("./product-photo-viewer.js");
                 const entries = await Promise.all(ids.map((id, i) => decodeProductPhoto(image(id, photoLabel(i), false))));
+                if (signal?.aborted) return;
                 await showProductPhotos({
                     moduleUrl: root.dataset.photoSwipeUrl, entries, index, title: item.title,
-                    trigger: openButton, animateChanges: true, onClose: () => { viewing = false; }
+                    trigger: openButton, animateChanges: true, appendToEl: photoHost, signal,
+                    onOpen: onViewerChange,
+                    onClose: () => {
+                        viewing = false;
+                        onViewerChange?.(null);
+                    }
                 });
             } catch {
                 viewing = false;
@@ -352,9 +361,10 @@
                 openButton.append(previousPhoto);
                 outgoingPhoto = previousPhoto;
                 const options = { duration: 260, easing: "ease-out" };
-                previousPhoto.animate([{ translate: "0" }, { translate: -direction * 100 + "%" }], options)
+                    const distance = direction * stage.clientWidth;
+                    previousPhoto.animate([{ translate: "0" }, { translate: -distance + "px" }], options)
                     .onfinish = () => previousPhoto.remove();
-                incomingAnimation = mainPhoto.animate([{ translate: direction * 100 + "%" }, { translate: "0" }], options);
+                    incomingAnimation = mainPhoto.animate([{ translate: distance + "px" }, { translate: "0" }], options);
             }
 
             const { button, thumbnail } = thumbnails[index];
@@ -385,34 +395,38 @@
         }
     }
 
-    async function detail() {
-        const feedback = document.getElementById("product-feedback");
-        const id = root.dataset.listingId;
+    async function detail(container, id, options = {}) {
+        const find = name => container.querySelector("#" + name);
+        const feedback = find("product-feedback");
+        const { signal } = options;
         try {
-            const item = await request(root.dataset.apiUrl + "/" + id);
-            renderStoreLink(document.getElementById("product-store"), item);
-            document.getElementById("product-title").textContent = item.title;
-            document.getElementById("product-price").textContent = money.format(item.price);
-            const description = document.getElementById("product-description");
+            const item = await request(root.dataset.apiUrl + "/" + id, { signal });
+            const ids = item.coverImageId ? await request(root.dataset.imagesUrl + "listing/" + id, { signal }) : [];
+            if (signal?.aborted) return;
+            renderStoreLink(find("product-store"), item);
+            find("product-title").textContent = item.title;
+            find("product-price").textContent = money.format(item.price);
+            const description = find("product-description");
             description.textContent = item.description ?? "";
-            document.getElementById("product-description-section").hidden = !item.description;
+            find("product-description-section").hidden = !item.description;
 
-            const ids = item.coverImageId ? await request(root.dataset.imagesUrl + "listing/" + id) : [];
-            renderGallery(item, ids);
-            document.getElementById("product-stock").textContent = item.availableQuantity > 0
+            renderGallery(find("product-image"), item, ids, options);
+            find("product-stock").textContent = item.availableQuantity > 0
                 ? "剩餘 " + item.availableQuantity + " 件" : "已售完";
             if (item.isOwner) {
-                document.getElementById("product-manage").hidden = false;
+                find("product-manage").hidden = false;
             } else if (item.availableQuantity > 0) {
-                const button = document.getElementById("product-add");
+                const button = find("product-add");
+                const cartLink = find("product-cart");
                 button.hidden = false;
-                connectCart(button, document.getElementById("product-action-feedback"), id, () => {
-                    document.getElementById("product-cart").hidden = false;
+                connectCart(button, find("product-action-feedback"), id, () => {
+                    cartLink.hidden = false;
                 });
             }
-            document.getElementById("product-details").hidden = false;
+            find("product-details").hidden = false;
             feedback.hidden = true;
         } catch (error) {
+            if (signal?.aborted) return;
             feedback.textContent = error.message;
             feedback.classList.add("market-error");
         }
@@ -420,8 +434,59 @@
 
     if (listingPage) {
         categoryPanel?.addEventListener("shown.bs.collapse", initializeCategoryCarousel, { once: true });
+        initializeProductPreview();
         browse();
-    } else detail();
+    } else detail(detailPage, detailPage.dataset.listingId);
+
+    function initializeProductPreview() {
+        const dialog = document.getElementById("product-preview");
+        const template = document.getElementById("product-preview-template");
+        const modal = dialog && window.bootstrap?.Modal.getOrCreateInstance(dialog);
+        if (!modal || !template) return;
+
+        document.body.append(dialog);
+        const body = dialog.querySelector(".modal-body");
+        let opener;
+        let pending;
+        let viewer;
+        dialog.addEventListener("keydown", event => {
+            if (event.key !== "Escape" || !viewer) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            viewer.close();
+        }, true);
+        dialog.addEventListener("hide.bs.modal", event => {
+            if (viewer) {
+                event.preventDefault();
+                viewer.close();
+                return;
+            }
+            pending?.abort();
+        });
+        dialog.addEventListener("hidden.bs.modal", () => {
+            body.replaceChildren();
+            opener?.focus({ preventScroll: true });
+            opener = null;
+        });
+
+        listingPage.addEventListener("click", event => {
+            const link = event.target.closest("[data-product-preview]");
+            if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+                event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (opener) return;
+            opener = link;
+            pending = new AbortController();
+            body.replaceChildren(template.content.cloneNode(true));
+            body.scrollTop = 0;
+            modal.show(link);
+            detail(body, link.dataset.productPreview, {
+                signal: pending.signal,
+                photoHost: dialog,
+                onViewerChange: active => { viewer = active; }
+            });
+        });
+    }
 
     function initializeCategoryCarousel() {
         const track = categoryPanel.querySelector(".ecs-category-track");

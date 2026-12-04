@@ -9,34 +9,7 @@
          data-store-images-url="@Url.Content("~/api/store-images/")"
          data-cart-url="@Url.Content("~/api/commerce/cart/")" data-stores-url="@Url.Content("~/Stores/")">
     @Html.AntiForgeryToken()
-    <p id="product-feedback" class="market-feedback mt-3" role="status">正在載入商品…</p>
-    <div id="product-details" class="resale-detail" hidden>
-        <div id="product-image" class="resale-gallery" aria-label="商品照片"></div>
-        <div class="resale-product-info">
-            <div class="resale-product-heading">
-                <h1 id="product-title"></h1>
-                <div class="resale-product-pricing">
-                    <p id="product-price" class="resale-price"></p>
-                    <p id="product-stock" class="resale-product-stock market-muted" role="status"></p>
-                </div>
-            </div>
-            <section id="product-description-section" class="resale-description">
-                <h2>商品介紹</h2>
-                <p id="product-description" class="market-product-description"></p>
-            </section>
-            <div class="resale-product-footer">
-                <a id="product-store" class="resale-store-link resale-detail-store"></a>
-                <div class="resale-buy">
-                    <button id="product-add" type="button" class="resale-action" hidden>加入購物車</button>
-                    <a id="product-manage" asp-area="Frontend" asp-controller="Listings" asp-action="Index"
-                       class="resale-action resale-secondary" hidden>管理商品</a>
-                    <a id="product-cart" asp-area="Frontend" asp-controller="Commerce" asp-action="Cart"
-                       class="resale-action resale-secondary" hidden>前往購物車</a>
-                </div>
-                <p id="product-action-feedback" role="status"></p>
-            </div>
-        </div>
-    </div>
+    <partial name="~/Areas/Frontend/Views/Listings/_ProductDetails.cshtml" />
 </section>
 @section Styles {
     <link rel="stylesheet" href="~/lib/photoswipe/5.4.4/photoswipe.css" asp-append-version="true" />

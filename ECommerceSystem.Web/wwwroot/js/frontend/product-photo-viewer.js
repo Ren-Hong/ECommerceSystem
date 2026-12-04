@@ -8,14 +8,17 @@ export async function decodeProductPhoto(image) {
     }
 }
 
-export async function showProductPhotos({ moduleUrl, entries, index, title, trigger, onClose, animateChanges = false }) {
+export async function showProductPhotos({ moduleUrl, entries, index, title, trigger, onClose, animateChanges = false,
+    appendToEl, signal, onOpen }) {
     if (!entries[index]) throw new Error("無法載入這張照片。");
 
     const { default: PhotoSwipe } = await import(moduleUrl);
+    if (signal?.aborted) return;
     const photos = entries.filter(Boolean);
     const viewer = new PhotoSwipe({
         dataSource: photos,
         mainClass: "ecs-photo-viewer",
+        appendToEl,
         paddingFn: viewport => ({
             top: 64, bottom: photos.length > 1 ? (viewport.x < 600 ? 84 : 100) : 20,
             left: viewport.x < 600 ? 12 : 48, right: viewport.x < 600 ? 12 : 48
@@ -53,6 +56,7 @@ export async function showProductPhotos({ moduleUrl, entries, index, title, trig
     }
     registerPhotoViewerUi(viewer, title, photos);
     viewer.init();
+    onOpen?.(viewer);
 }
 
 function registerPhotoViewerUi(viewer, title, photos) {

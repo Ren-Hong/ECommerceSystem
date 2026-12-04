@@ -5,6 +5,7 @@
 }
 <section id="marketplace-listings" class="market-shell resale-shell" data-api-url="@Url.Content("~/api/listings")"
          data-images-url="@Url.Content("~/api/listing-images/")" data-cart-url="@Url.Content("~/api/commerce/cart/")"
+         data-photo-swipe-url="@Url.Content("~/lib/photoswipe/5.4.4/photoswipe.esm.min.js")"
          data-store-images-url="@Url.Content("~/api/store-images/")" data-store-id="@storeId" data-stores-url="@Url.Content("~/Stores/")" data-products-url="@Url.Content("~/Products/")">
     @Html.AntiForgeryToken()
     @if (storeId.HasValue)
@@ -49,12 +50,27 @@
         <span id="marketplace-page-number" aria-live="polite"></span>
         <button type="button" id="marketplace-next-page" class="market-button market-button-secondary">下一頁</button>
     </nav>
+    <div class="modal fade resale-shell resale-preview" id="product-preview" tabindex="-1" aria-labelledby="product-preview-title" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable modal-fullscreen-md-down">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="product-preview-title">商品詳情</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉商品詳情"></button>
+                </div>
+                <div class="modal-body"></div>
+            </div>
+        </div>
+    </div>
+    <template id="product-preview-template">
+        <partial name="~/Areas/Frontend/Views/Listings/_ProductDetails.cshtml" />
+    </template>
 </section>
 @section HeaderCategories {
     @await Component.InvokeAsync("CategoryNavigation", new { storeId })
 }
 @section Styles {
     <link rel="stylesheet" href="~/lib/swiper/14.5.0/swiper-bundle.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/photoswipe/5.4.4/photoswipe.css" asp-append-version="true" />
 }
 @section Scripts {
     <script src="~/lib/swiper/14.5.0/swiper-bundle.min.js" asp-append-version="true" defer></script>
