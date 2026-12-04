@@ -32,8 +32,10 @@
                     <span asp-validation-for="Password" class="text-danger"></span>
                     <small id="password-rule" class="login-field-hint">至少 8 個字元，最多 72 個 UTF-8 位元組。</small>
                 </div>
-                <button type="submit" class="btn login-button w-100">註冊</button>
-                <a asp-area="Auth" asp-controller="Login" asp-action="Index" class="login-link">返回登入</a>
+                <div class="login-actions">
+                    <button type="submit" class="btn login-button">註冊</button>
+                    <a asp-area="Auth" asp-controller="Login" asp-action="Index" class="btn login-button login-button-secondary">返回登入</a>
+                </div>
             </form>
         </div>
     </section>

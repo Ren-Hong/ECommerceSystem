@@ -1,5 +1,6 @@
 (() => {
     const listingPage = document.getElementById("marketplace-listings");
+    const categoryPanel = document.getElementById("ecs-header-categories");
     const detailPage = document.getElementById("marketplace-detail");
     const root = listingPage ?? detailPage;
     if (!root) return;
@@ -88,7 +89,7 @@
         const count = document.getElementById("marketplace-count");
         const search = document.getElementById("marketplace-search");
         const sort = document.getElementById("marketplace-sort");
-        const { apiUrl, storeId, productsUrl } = root.dataset;
+        const { apiUrl, storeId } = root.dataset;
 
         try {
             if (storeId) {
@@ -114,8 +115,7 @@
                 document.getElementById("marketplace-intro").textContent = store.description || "查看此賣場的上架商品。";
             }
 
-            const feature = document.getElementById("marketplace-feature");
-            const categoryLinks = Array.from(root.querySelectorAll(".ecs-category-link"));
+            const categoryLinks = categoryPanel?.querySelectorAll(".ecs-category-link") ?? [];
             const searchForm = search.form;
             let categoryField = searchForm.elements.namedItem("categoryId");
             if (!categoryField) {
@@ -126,36 +126,12 @@
             }
             let listings = null;
             let pending;
-            let loadedFeature = false;
-
-            function renderFeature() {
-                if (!feature || loadedFeature || !listings) return;
-                loadedFeature = true;
-                for (const item of listings.filter(item => item.coverImageId).slice(0, 3)) {
-                    const link = element("a", "resale-feature-photo");
-                    link.href = productsUrl + item.listingId;
-                    link.append(image(item.coverImageId, item.title, false));
-                    feature.append(link);
-                }
-                feature.hidden = !feature.childElementCount;
-            }
-
-            function render() {
-                if (!listings || pending) return;
-                const query = search.value.trim().toLocaleLowerCase("zh-TW");
-                const visible = listings.filter(item => [item.title, item.storeName, item.description ?? ""]
-                    .some(value => value.toLocaleLowerCase("zh-TW").includes(query)));
-                if (sort.value !== "recent") {
-                    const direction = sort.value === "low" ? 1 : -1;
-                    visible.sort((a, b) => direction * (Number(a.price) - Number(b.price)));
-                }
-
-                count.textContent = visible.length + " 件商品";
-                feedback.hidden = visible.length > 0;
-                feedback.textContent = query ? "找不到符合搜尋條件的商品。" : "目前沒有上架中的商品。";
-                grid.replaceChildren();
-                for (const item of visible) grid.append(card(item));
-            }
+            let currentPage = 1;
+            let totalPages = 1;
+            const pagination = document.getElementById("marketplace-pagination");
+            const pageNumber = document.getElementById("marketplace-page-number");
+            const prevPage = document.getElementById("marketplace-prev-page");
+            const nextPage = document.getElementById("marketplace-next-page");
 
             function updateSearchLinks(selected) {
                 categoryField.value = selected ?? "";
@@ -164,14 +140,24 @@
                     const target = new URL(link.href);
                     if (search.value.trim()) target.searchParams.set("q", search.value.trim());
                     else target.searchParams.delete("q");
+                    if (sort.value !== "recent") target.searchParams.set("sort", sort.value);
+                    else target.searchParams.delete("sort");
                     link.href = target;
                     if (target.searchParams.get("categoryId") === selected) link.setAttribute("aria-current", "page");
                     else link.removeAttribute("aria-current");
                 }
             }
 
-            async function loadCategory() {
-                const selected = new URLSearchParams(window.location.search).get("categoryId");
+            async function loadListings() {
+                const params = new URLSearchParams(window.location.search);
+                const selected = params.get("categoryId");
+                const query = (params.get("q") ?? "").trim();
+                const requestedSort = params.get("sort");
+                sort.value = ["low", "high"].includes(requestedSort) ? requestedSort : "recent";
+                const requestedPage = Number(params.get("page"));
+                const page = Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 2147483647
+                    ? requestedPage : 1;
+                search.value = query;
                 updateSearchLinks(selected);
                 pending?.abort();
                 const controller = new AbortController();
@@ -180,19 +166,39 @@
                 feedback.classList.remove("market-error");
                 feedback.textContent = "正在載入商品…";
                 grid.setAttribute("aria-busy", "true");
+                prevPage.disabled = nextPage.disabled = true;
 
-                const filters = new URLSearchParams();
+                const filters = new URLSearchParams({ sort: sort.value, page: String(page) });
                 if (storeId) filters.set("storeId", storeId);
                 if (selected) filters.set("categoryId", selected);
+                if (query) filters.set("q", query);
                 try {
-                    const results = await request(filters.size ? apiUrl + "?" + filters : apiUrl, { signal: controller.signal });
+                    const results = await request(apiUrl + "?" + filters, { signal: controller.signal });
                     if (pending !== controller) return;
-                    listings = results;
+                    totalPages = Math.max(1, Math.ceil(results.total / results.pageSize));
+                    if (page > totalPages) {
+                        const url = new URL(window.location.href);
+                        if (totalPages === 1) url.searchParams.delete("page");
+                        else url.searchParams.set("page", totalPages);
+                        window.history.replaceState(null, "", url);
+                        return loadListings();
+                    }
+                    currentPage = results.page;
+                    listings = results.items;
+                    count.textContent = results.total.toLocaleString("zh-TW") + " 件商品";
+                    feedback.hidden = listings.length > 0;
+                    feedback.textContent = query ? "找不到符合搜尋條件的商品。" : "目前沒有上架中的商品。";
+                    grid.replaceChildren(...listings.map(card));
+                    pageNumber.textContent = "第 " + currentPage + " / " + totalPages + " 頁";
+                    pagination.hidden = totalPages <= 1;
+                    prevPage.disabled = currentPage <= 1;
+                    nextPage.disabled = currentPage >= totalPages;
                 } catch (error) {
                     if (pending !== controller) return;
                     listings = null;
                     grid.replaceChildren();
                     count.textContent = "";
+                    pagination.hidden = true;
                     feedback.textContent = error.message;
                     feedback.classList.add("market-error");
                 } finally {
@@ -201,17 +207,22 @@
                         grid.removeAttribute("aria-busy");
                     }
                 }
-                renderFeature();
-                render();
             }
 
-            function updateSearch() {
+            function navigate(url) {
+                if (url.href !== window.location.href) window.history.pushState(null, "", url);
+                else if (listings || pending) return;
+                loadListings();
+            }
+
+            function applySearch() {
                 const url = new URL(window.location.href);
                 if (search.value.trim()) url.searchParams.set("q", search.value.trim());
                 else url.searchParams.delete("q");
-                window.history.replaceState(null, "", url);
-                updateSearchLinks(url.searchParams.get("categoryId"));
-                render();
+                if (sort.value !== "recent") url.searchParams.set("sort", sort.value);
+                else url.searchParams.delete("sort");
+                url.searchParams.delete("page");
+                navigate(url);
             }
 
             for (const link of categoryLinks) {
@@ -219,22 +230,31 @@
                     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
                         event.shiftKey || event.altKey) return;
                     event.preventDefault();
-                    if (link.href !== window.location.href) window.history.pushState(null, "", link.href);
-                    else if (listings || pending) return;
-                    loadCategory();
+                    if (window.matchMedia("(max-width: 800px)").matches && categoryPanel.classList.contains("show")) {
+                        const toggle = document.getElementById("ecs-search-toggle");
+                        toggle.click();
+                        toggle.focus({ preventScroll: true });
+                    }
+                    navigate(new URL(link.href));
                 });
             }
-            window.addEventListener("popstate", () => {
-                search.value = new URLSearchParams(window.location.search).get("q") ?? "";
-                loadCategory();
-            });
-            search.addEventListener("input", updateSearch);
+            window.addEventListener("popstate", loadListings);
+            search.addEventListener("input", () => updateSearchLinks(new URLSearchParams(location.search).get("categoryId")));
             searchForm.addEventListener("submit", event => {
                 event.preventDefault();
-                updateSearch();
+                applySearch();
             });
-            sort.addEventListener("change", render);
-            await loadCategory();
+            sort.addEventListener("change", applySearch);
+            function changePage(page) {
+                const url = new URL(window.location.href);
+                if (page === 1) url.searchParams.delete("page");
+                else url.searchParams.set("page", page);
+                navigate(url);
+                count.scrollIntoView({ block: "center" });
+            }
+            prevPage.addEventListener("click", () => changePage(currentPage - 1));
+            nextPage.addEventListener("click", () => changePage(currentPage + 1));
+            await loadListings();
         } catch (error) {
             feedback.textContent = error.message;
             feedback.classList.add("market-error");
@@ -399,15 +419,21 @@
     }
 
     if (listingPage) {
-        const track = root.querySelector(".ecs-category-track");
+        categoryPanel?.addEventListener("shown.bs.collapse", initializeCategoryCarousel, { once: true });
+        browse();
+    } else detail();
+
+    function initializeCategoryCarousel() {
+        const track = categoryPanel.querySelector(".ecs-category-track");
         if (track && typeof window.Swiper === "function") {
-            const prev = root.querySelector(".ecs-category-prev");
-            const next = root.querySelector(".ecs-category-next");
+            const prev = categoryPanel.querySelector(".ecs-category-prev");
+            const next = categoryPanel.querySelector(".ecs-category-next");
             const slides = [...track.querySelectorAll(".ecs-category-link")];
             const active = slides.findIndex(link => link.getAttribute("aria-current") === "page");
             new window.Swiper(track, {
-                slidesPerView: "auto",
-                spaceBetween: 10,
+                slidesPerView: 6,
+                spaceBetween: 3,
+                breakpoints: { 581: { slidesPerView: "auto", spaceBetween: 10 } },
                 slidesPerGroup: 2,
                 initialSlide: Math.max(0, active),
                 speed: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300,
@@ -416,8 +442,7 @@
             });
             prev.hidden = next.hidden = false;
         }
-        browse();
-    } else detail();
+    }
 })();
 
 

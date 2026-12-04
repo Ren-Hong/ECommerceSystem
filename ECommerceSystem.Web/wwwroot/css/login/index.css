@@ -140,6 +140,26 @@
     --bs-btn-active-border-color: var(--login-text);
 }
 
+.login-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+}
+
+.login-actions .login-button {
+    display: grid;
+    place-items: center;
+}
+
+.login-button-secondary {
+    --bs-btn-color: var(--login-accent-strong);
+    --bs-btn-bg: transparent;
+    --bs-btn-hover-color: var(--login-accent-strong);
+    --bs-btn-hover-bg: #e8f4ef;
+    --bs-btn-active-color: var(--login-accent-strong);
+    --bs-btn-active-bg: #d7ebe2;
+}
+
 .login-button:focus-visible,
 .login-password-toggle:focus-visible {
     outline: 2px solid var(--login-text);

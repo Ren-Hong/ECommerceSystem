@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using ECommerceSystem.Application.Abstractions.Repositories;
 using System.Globalization;
 using System.Security.Claims;
@@ -16,10 +17,16 @@ namespace ECommerceSystem.Web.Areas.Frontend.Controllers;
 public sealed class ListingsApiController(ListingService listings) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Browse(Guid? storeId, Guid? categoryId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Browse(Guid? storeId, Guid? categoryId, CancellationToken cancellationToken,
+        [StringLength(100)] string? q = null, string sort = "recent", [Range(1, int.MaxValue)] int page = 1,
+        [Range(1, 100)] int pageSize = 24)
     {
-        var items = await listings.ListPublishedAsync(storeId, categoryId, cancellationToken);
-        return Ok(items.Select(ToMarketplaceResponse));
+        if (sort is not ("recent" or "low" or "high"))
+            return BadRequest(new { message = "商品排序選項不正確。" });
+
+        var keyword = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
+        var result = await listings.ListPublishedAsync(new MarketplaceSearch(storeId, categoryId, keyword, sort, page, pageSize), cancellationToken);
+        return Ok(new { items = result.Items.Select(ToMarketplaceResponse), result.Total, page, pageSize });
     }
 
     [HttpGet("{listingId:guid}")]

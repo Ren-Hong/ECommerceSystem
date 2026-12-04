@@ -30,8 +30,10 @@
                     <span asp-validation-for="Password" class="text-danger"></span>
                 </div>
 
-                <button type="submit" class="btn login-button w-100">登入</button>
-                <a asp-area="Auth" asp-controller="Register" asp-action="Index" class="login-link">註冊帳戶</a>
+                <div class="login-actions">
+                    <button type="submit" class="btn login-button">登入</button>
+                    <a asp-area="Auth" asp-controller="Register" asp-action="Index" class="btn login-button login-button-secondary">註冊帳戶</a>
+                </div>
             </form>
         </div>
     </section>

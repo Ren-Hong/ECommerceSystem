@@ -8,6 +8,8 @@ public sealed record ManagedListing(Guid ListingId, string Title, string? Descri
 public sealed record MarketplaceListing(Guid ListingId, string StoreName, string Title, string? Description, decimal Price, int AvailableQuantity, Guid SellerId, Guid StoreId, Guid? CoverImageId, Guid? CategoryId, bool StoreHasAvatar);
 
 public sealed record ListingForEdit(Listing Listing, byte[] Version);
+public sealed record MarketplaceSearch(Guid? StoreId, Guid? CategoryId, string? Keyword, string Sort, int Page, int PageSize);
+public sealed record MarketplacePage(IReadOnlyList<MarketplaceListing> Items, long Total);
 
 public interface IListingRepository
 {
@@ -17,12 +19,11 @@ public interface IListingRepository
     /// <returns>含庫存、狀態、版本和照片摘要的刊登清單。</returns>
     Task<IReadOnlyList<ManagedListing>> ListOwnedAsync(Guid storeId, CancellationToken cancellationToken);
 
-    /// <summary>查詢商城中已上架且仍有庫存的商品。</summary>
-    /// <param name="storeId">指定時只查該賣場，為 <see langword="null"/> 時不限賣場。</param>
-    /// <param name="categoryId">指定時只查該啟用分類，為 <see langword="null"/> 時不限分類。</param>
+    /// <summary>篩選、排序並分頁查詢已上架且仍有庫存的商品。</summary>
+    /// <param name="search">賣場、分類、關鍵字、排序方式及分頁條件。</param>
     /// <param name="cancellationToken">用來通知此非同步操作取消的權杖。</param>
-    /// <returns>符合篩選條件的商品清單。</returns>
-    Task<IReadOnlyList<MarketplaceListing>> ListPublishedAsync(Guid? storeId, Guid? categoryId, CancellationToken cancellationToken);
+    /// <returns>目前頁的商品與符合條件的總筆數。</returns>
+    Task<MarketplacePage> ListPublishedAsync(MarketplaceSearch search, CancellationToken cancellationToken);
 
     /// <summary>依商品 ID 查詢仍在上架狀態的刊登詳情。</summary>
     /// <param name="listingId">要查詢的商品刊登 ID。</param>

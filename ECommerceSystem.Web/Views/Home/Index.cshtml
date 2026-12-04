@@ -7,31 +7,32 @@
          data-images-url="@Url.Content("~/api/listing-images/")" data-cart-url="@Url.Content("~/api/commerce/cart/")"
          data-store-images-url="@Url.Content("~/api/store-images/")" data-store-id="@storeId" data-stores-url="@Url.Content("~/Stores/")" data-products-url="@Url.Content("~/Products/")">
     @Html.AntiForgeryToken()
-    <header class="resale-hero @(storeId.HasValue ? "resale-store-hero" : null)">
-        @if (storeId.HasValue)
-        {
+    @if (storeId.HasValue)
+    {
+        <header class="resale-hero resale-store-hero">
             <div class="storefront-cover-frame" hidden>
                 <img id="storefront-cover" class="storefront-cover" alt="賣場封面" />
             </div>
-        }
-        <div class="resale-hero-copy">
-            @if (storeId.HasValue)
-            {
+            <div class="resale-hero-copy">
                 <img id="storefront-avatar" class="storefront-avatar" alt="賣場頭像" hidden />
-            }
-            <h1 id="marketplace-heading">@(storeId.HasValue ? "賣場" : "好物，換個主人。")</h1>
-            <p id="marketplace-intro">@(storeId.HasValue ? "查看此賣場的上架商品。" : "發掘會員的二手好物，讓自己的閒置物也找到下一個家。")</p>
-        </div>
-        @if (!storeId.HasValue)
-        {
-            <div id="marketplace-feature" class="resale-feature" hidden></div>
-        }
-    </header>
-
-    @await Component.InvokeAsync("CategoryNavigation", new { storeId })
+                <h1 id="marketplace-heading">賣場</h1>
+                <p id="marketplace-intro">查看此賣場的上架商品。</p>
+            </div>
+        </header>
+    }
 
     <div class="market-toolbar resale-toolbar">
-        <div><h2>上架商品</h2><p id="marketplace-count"></p></div>
+        <div>
+            @if (storeId.HasValue)
+            {
+                <h2>上架商品</h2>
+            }
+            else
+            {
+                <h1>上架商品</h1>
+            }
+            <p id="marketplace-count"></p>
+        </div>
         <label class="resale-sort">
             <span class="visually-hidden">商品排序</span>
             <select id="marketplace-sort" class="form-select">
@@ -43,7 +44,15 @@
     </div>
     <p id="marketplace-feedback" class="market-feedback" role="status">正在載入商品…</p>
     <div id="marketplace-items" class="resale-grid"></div>
+    <nav id="marketplace-pagination" class="resale-pagination" aria-label="商品分頁" hidden>
+        <button type="button" id="marketplace-prev-page" class="market-button market-button-secondary">上一頁</button>
+        <span id="marketplace-page-number" aria-live="polite"></span>
+        <button type="button" id="marketplace-next-page" class="market-button market-button-secondary">下一頁</button>
+    </nav>
 </section>
+@section HeaderCategories {
+    @await Component.InvokeAsync("CategoryNavigation", new { storeId })
+}
 @section Styles {
     <link rel="stylesheet" href="~/lib/swiper/14.5.0/swiper-bundle.min.css" asp-append-version="true" />
 }

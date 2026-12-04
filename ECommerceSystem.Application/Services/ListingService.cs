@@ -18,8 +18,8 @@ public sealed class ListingService(IStoreRepository stores, IListingRepository l
             : new MyListings(true, await listings.ListOwnedAsync(store.StoreId, cancellationToken));
     }
 
-    public Task<IReadOnlyList<MarketplaceListing>> ListPublishedAsync(Guid? storeId, Guid? categoryId, CancellationToken cancellationToken) =>
-        listings.ListPublishedAsync(storeId, categoryId, cancellationToken);
+    public Task<MarketplacePage> ListPublishedAsync(MarketplaceSearch search, CancellationToken cancellationToken) =>
+        listings.ListPublishedAsync(search, cancellationToken);
 
     public Task<MarketplaceListing?> FindPublishedAsync(Guid listingId, CancellationToken cancellationToken) =>
         listings.FindPublishedAsync(listingId, cancellationToken);

@@ -31,13 +31,18 @@ public sealed class ListingRepository(IUnitOfWork unitOfWork) : IListingReposito
         return (await unitOfWork.Connection.QueryAsync<ManagedListing>(Command(sql, new { storeId }, cancellationToken))).AsList();
     }
 
+    private const string ListingSource = """
+            FROM dbo.ECSLISTBL l
+            JOIN dbo.ECSSTORTBL s ON s.UIDSTOREID = l.UIDSTOREID
+            """;
+
     private const string PublishedProjection = """
             SELECT l.UIDLISTINGID AS ListingId, s.NVCHNAME AS StoreName, l.NVCHTITLE AS Title,
                    l.NVCHDESCRIPTION AS Description, l.DECPRICE AS Price, INTAVAILABLEQTY AS AvailableQuantity, s.UIDOWNERACCTID AS SellerId, l.UIDSTOREID AS StoreId,
                    cover.UIDIMAGEID AS CoverImageId, l.UIDCATID AS CategoryId,
                    CAST(CASE WHEN s.VARBAVATAR IS NULL THEN 0 ELSE 1 END AS bit) AS StoreHasAvatar
-            FROM dbo.ECSLISTBL l
-            JOIN dbo.ECSSTORTBL s ON s.UIDSTOREID = l.UIDSTOREID
+            """ + "\n" + ListingSource + "\n" + """
+            -- 每筆商品取排序最前的有效照片。沒有照片時仍保留商品，CoverImageId 為 NULL。
             OUTER APPLY (
                 SELECT TOP (1) i.UIDIMAGEID FROM dbo.ECSLIMGTBL i
                 WHERE i.UIDLISTINGID = l.UIDLISTINGID AND i.VARBIMAGE IS NOT NULL
@@ -46,17 +51,41 @@ public sealed class ListingRepository(IUnitOfWork unitOfWork) : IListingReposito
             WHERE l.TINYSTATUS = @Status
             """;
 
-    public async Task<IReadOnlyList<MarketplaceListing>> ListPublishedAsync(Guid? storeId, Guid? categoryId, CancellationToken cancellationToken)
+    public async Task<MarketplacePage> ListPublishedAsync(MarketplaceSearch search, CancellationToken cancellationToken)
     {
-        const string sql = PublishedProjection + """
+        const string conditions = """
              AND l.INTAVAILABLEQTY > 0
              AND (@StoreId IS NULL OR l.UIDSTOREID = @StoreId)
              AND (@CategoryId IS NULL OR (l.UIDCATID = @CategoryId AND EXISTS (
                  SELECT 1 FROM dbo.ECSCATGTBL c WHERE c.UIDCATID = @CategoryId AND c.BITISACTIVE = 1)))
-             ORDER BY l.DTMCREATEDAT DESC, l.UIDLISTINGID DESC;
+             -- 沒輸入關鍵字時略過此篩選。有輸入時，品名、介紹或賣場名任一欄包含關鍵字即可。
+             -- CHARINDEX(關鍵字, 欄位) 回傳從 1 起算的位置，找不到回傳 0，因此用 > 0 判斷是否包含。
+             -- COLLATE 指定比較規則。CI 表示不分大小寫，例如搜尋 switch 也能找到 Switch2。
+             AND (@Keyword IS NULL
+                  OR CHARINDEX(@Keyword, l.NVCHTITLE COLLATE Latin1_General_100_CI_AS_SC) > 0
+                  OR CHARINDEX(@Keyword, l.NVCHDESCRIPTION COLLATE Latin1_General_100_CI_AS_SC) > 0
+                  OR CHARINDEX(@Keyword, s.NVCHNAME COLLATE Latin1_General_100_CI_AS_SC) > 0)
             """;
-        var parameters = new { Status = (byte)ListingStatus.Listed, storeId, categoryId };
-        return (await unitOfWork.Connection.QueryAsync<MarketplaceListing>(Command(sql, parameters, cancellationToken))).AsList();
+        var priceOrder = search.Sort switch
+        {
+            "low" => "l.DECPRICE ASC, ",
+            "high" => "l.DECPRICE DESC, ",
+            _ => ""
+        };
+        // 先用相同條件算總筆數，再排序並取得當頁商品。商品 ID 讓建立時間相同的商品仍有固定順序。
+        // OFFSET 跳過前面幾頁的資料，FETCH NEXT 限制這一頁最多取幾筆。
+        var sql = $"SELECT COUNT_BIG(*) {ListingSource} WHERE l.TINYSTATUS = @Status {conditions};\n" +
+            $"{PublishedProjection} {conditions} ORDER BY {priceOrder}l.DTMCREATEDAT DESC, l.UIDLISTINGID DESC " +
+            "OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;";
+        var parameters = new
+        {
+            Status = (byte)ListingStatus.Listed, search.StoreId, search.CategoryId, search.Keyword,
+            Offset = (search.Page - 1L) * search.PageSize, search.PageSize
+        };
+        using var results = await unitOfWork.Connection.QueryMultipleAsync(Command(sql, parameters, cancellationToken));
+        var total = await results.ReadSingleAsync<long>();
+        var items = (await results.ReadAsync<MarketplaceListing>()).AsList();
+        return new MarketplacePage(items, total);
     }
 
     public Task<MarketplaceListing?> FindPublishedAsync(Guid listingId, CancellationToken cancellationToken)

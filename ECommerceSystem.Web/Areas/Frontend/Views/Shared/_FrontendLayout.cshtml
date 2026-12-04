@@ -7,6 +7,9 @@
         ? Url.Action("Index", "Storefront", new { area = "Frontend", id = storeId.Value })
         : Url.Action("Index", "Home", new { area = "" });
     var categoryId = Context.Request.Query["categoryId"].ToString();
+    var hasCategories = IsSectionDefined("HeaderCategories");
+    var searchControls = hasCategories ? "ecs-header-search-panel ecs-header-categories" : "ecs-header-search-panel";
+    var searchLabel = hasCategories ? "搜尋商品或瀏覽分類" : "搜尋商品或賣場";
     var memberLinks = new List<(string Area, string Controller, string Action, string Label, string Icon)>
     {
         ("Frontend", "Listings", "Index", "我的商品", "M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10"),
@@ -21,6 +24,8 @@
 }
 
 @section Styles {
+    <link rel="stylesheet" href="~/lib/tippy/6.3.7/tippy.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/tippy/6.3.7/shift-away-subtle.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/frontend/layout.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/frontend/marketplace.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
@@ -29,25 +34,20 @@
 <div class="frontend-layout">
     <header class="ecs-site-header">
         <div class="ecs-page-frame ecs-header-main">
-            <div class="ecs-header-identity">
             <a asp-area="" asp-controller="Home" asp-action="Index" class="ecs-header-brand" aria-label="ECS 二手市集首頁">
                 <span class="ecs-brand-mark" aria-hidden="true">ECS</span>
                 <span>二手市集</span>
             </a>
-            </div>
-            <form role="search" action="@searchUrl" method="get" class="ecs-header-search resale-search">
-                <span class="resale-search-icon" aria-hidden="true"></span>
-                <label class="visually-hidden" for="marketplace-search">搜尋商品</label>
-                <input id="marketplace-search" name="q" type="search"
-                       placeholder="搜尋商品或賣場" value="@Context.Request.Query["q"]" />
-                @if (Guid.TryParse(categoryId, out var selectedCategory))
-                {
-                    <input name="categoryId" type="hidden" value="@selectedCategory" />
-                }
-                <button type="submit">搜尋</button>
-            </form>
-            <div class="ecs-header-actions">
-                <a asp-area="Frontend" asp-controller="Commerce" asp-action="Cart" class="ecs-cart-link"
+            <nav class="ecs-header-actions" aria-label="商城功能">
+                <button id="ecs-search-toggle" type="button" class="ecs-header-icon"
+                        data-bs-toggle="collapse" data-bs-target=".ecs-search-disclosure"
+                        aria-expanded="false" aria-controls="@searchControls" aria-label="@searchLabel" title="@searchLabel">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <circle cx="10.5" cy="10.5" r="5.5" />
+                        <path d="m15 15 5 5" />
+                    </svg>
+                </button>
+                <a asp-area="Frontend" asp-controller="Commerce" asp-action="Cart" class="ecs-header-icon ecs-cart-link"
                    data-cart-summary-url="@Url.Content("~/api/commerce/cart")" aria-label="購物車" title="購物車">
                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                         <path d="M2.5 3.5h2l2.3 11h12.5l2-8H5.1" />
@@ -57,32 +57,40 @@
                     <span class="ecs-cart-badge" aria-hidden="true" hidden></span>
                     <span class="visually-hidden" role="status" data-cart-status></span>
                 </a>
-                <div class="dropdown ecs-account-menu">
-                    <button id="ecs-account-toggle" type="button" class="ecs-account-toggle dropdown-toggle"
-                            data-bs-toggle="dropdown" aria-expanded="false">會員</button>
-                    <ul class="dropdown-menu dropdown-menu-end ecs-account-links" aria-labelledby="ecs-account-toggle">
-                        @foreach (var item in memberLinks)
-                        {
-                            <li>
-                                <a asp-area="@item.Area" asp-controller="@item.Controller" asp-action="@item.Action" class="dropdown-item">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="@item.Icon" /></svg>
-                                    <span>@item.Label</span>
-                                </a>
-                            </li>
-                        }
-                        <li><hr class="dropdown-divider" /></li>
-                        <li>
-                            <form asp-area="Auth" asp-controller="Login" asp-action="Logout" method="post">
-                                <button type="submit" class="dropdown-item">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5v16h5 M9 12h12 M17 8l4 4-4 4" /></svg>
-                                    <span>登出</span>
-                                </button>
-                            </form>
-                        </li>
-                    </ul>
-                </div>
+                @foreach (var item in memberLinks)
+                {
+                    <a asp-area="@item.Area" asp-controller="@item.Controller" asp-action="@item.Action"
+                       class="ecs-header-icon" aria-label="@item.Label" title="@item.Label">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="@item.Icon" /></svg>
+                    </a>
+                }
+                <form asp-area="Auth" asp-controller="Login" asp-action="Logout" method="post">
+                    <button type="submit" class="ecs-header-icon" aria-label="登出" title="登出">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5v16h5 M9 12h12 M17 8l4 4-4 4" /></svg>
+                    </button>
+                </form>
+            </nav>
+            <div class="collapse ecs-search-disclosure ecs-header-search-panel" id="ecs-header-search-panel">
+                <form role="search" action="@searchUrl" method="get" class="ecs-header-search resale-search">
+                    <label class="visually-hidden" for="marketplace-search">搜尋商品或賣場</label>
+                    <input id="marketplace-search" name="q" type="search" maxlength="100"
+                           placeholder="搜尋商品或賣場" value="@Context.Request.Query["q"]" />
+                    @if (Guid.TryParse(categoryId, out var selectedCategory))
+                    {
+                        <input name="categoryId" type="hidden" value="@selectedCategory" />
+                    }
+                    <button type="submit">搜尋</button>
+                </form>
             </div>
         </div>
+        @if (hasCategories)
+        {
+            <div class="collapse ecs-search-disclosure" id="ecs-header-categories">
+                <div class="ecs-page-frame ecs-header-category-row">
+                    @await RenderSectionAsync("HeaderCategories")
+                </div>
+            </div>
+        }
     </header>
     <main class="frontend-body" id="main-content">
         <div class="ecs-page-frame">
@@ -92,6 +100,9 @@
 </div>
 
 @section Scripts {
+    <script src="~/lib/popper/2.11.8/popper.min.js" asp-append-version="true" defer></script>
+    <script src="~/lib/tippy/6.3.7/tippy.umd.min.js" asp-append-version="true" defer></script>
+    <script src="~/js/frontend/header-search.js" asp-append-version="true" defer></script>
     <script src="~/js/frontend/cart-badge.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 }
