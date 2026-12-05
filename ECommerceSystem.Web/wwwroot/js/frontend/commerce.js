@@ -7,7 +7,10 @@
     const token = root.querySelector('input[name="__RequestVerificationToken"]')?.value;
     const status = { 1: "待付款", 2: "待出貨", 3: "已出貨", 4: "已完成", 5: "已取消" };
     const money = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", minimumFractionDigits: 0 });
-    const date = new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeStyle: "short" });
+    const date = new Intl.DateTimeFormat("zh-TW", {
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    });
     const milestones = [["訂單成立", "createdAt"], ["付款確認", "paidAt"], ["賣家出貨", "shippedAt"],
         ["訂單完成", "completedAt"], ["訂單取消", "cancelledAt"]];
 
@@ -271,8 +274,10 @@
         const table = element("table", "market-order-table");
         const header = table.createTHead().insertRow();
         const counterpartyLabel = root.dataset.buying === "true" ? "賣家" : "買家";
-        for (const label of [counterpartyLabel, "狀態", ...milestones.map(([name]) => name), "總額", "操作"]) {
-            const heading = element("th", "", label);
+        const columns = [[counterpartyLabel], ["狀態"],
+            ...milestones.map(([name]) => [name, "market-order-milestone"]), ["總額"], ["操作"]];
+        for (const [label, className = ""] of columns) {
+            const heading = element("th", className, label);
             heading.scope = "col";
             header.append(heading);
         }
@@ -282,7 +287,11 @@
             const row = rows.insertRow();
             row.insertCell().append(element("strong", "market-order-name", order.counterparty));
             const statusCell = row.insertCell();
-            const milestoneCells = milestones.map(() => row.insertCell());
+            const milestoneCells = milestones.map(() => {
+                const cell = row.insertCell();
+                cell.classList.add("market-order-milestone");
+                return cell;
+            });
             function updateProgress(summary) {
                 statusCell.replaceChildren(badge(summary.status));
                 renderMilestones(milestoneCells, summary);

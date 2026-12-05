@@ -47,8 +47,6 @@
         const formModal = new bootstrap.Modal(formDialog);
         const formError = document.getElementById("listing-form-error");
         const add = document.getElementById("new-listing");
-        const reload = document.getElementById("reload-listings");
-        const actions = document.getElementById("listing-actions");
         const items = document.getElementById("listing-items");
         const feedback = document.getElementById("listing-feedback");
         const token = form.elements.namedItem("__RequestVerificationToken").value;
@@ -505,7 +503,7 @@
             document.getElementById("listing-count").textContent = result.hasStore
                 ? result.items.length + " 件商品"
                 : "";
-            actions.hidden = !result.hasStore;
+            add.hidden = !result.hasStore;
             if (!result.hasStore) {
                 show("請先返回「我的賣場」建立賣場，再新增商品。");
             } else if (message) {
@@ -516,10 +514,6 @@
         }
 
         add.addEventListener("click", () => openForm(null, add));
-        reload.addEventListener("click", () => run(async () => {
-            await load();
-            closeForm();
-        }));
         form.addEventListener("submit", event => {
             event.preventDefault();
             const name = title.value.trim();

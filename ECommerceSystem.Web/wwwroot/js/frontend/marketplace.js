@@ -7,6 +7,7 @@
 
     const token = root.querySelector('input[name="__RequestVerificationToken"]').value;
     const money = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", minimumFractionDigits: 0 });
+    const leafMark = document.querySelector(".ecs-site-header .ecs-leaf-mark");
 
     function element(tag, className, text = "") {
         const node = document.createElement(tag);
@@ -21,6 +22,14 @@
         img.alt = alt;
         img.loading = lazy ? "lazy" : "eager";
         return img;
+    }
+
+    function emptyPhoto() {
+        const placeholder = element("div", "resale-photo-empty");
+        placeholder.setAttribute("role", "img");
+        placeholder.setAttribute("aria-label", "尚無商品照片");
+        placeholder.append(leafMark.cloneNode(true));
+        return placeholder;
     }
 
     async function request(url, options) {
@@ -60,8 +69,7 @@
         photoLink.href = url;
         photoLink.dataset.productPreview = item.listingId;
         photoLink.setAttribute("aria-label", "查看「" + item.title + "」");
-        photoLink.append(item.coverImageId ? image(item.coverImageId, "") :
-            element("div", "resale-photo-empty", "尚無商品照片"));
+        photoLink.append(item.coverImageId ? image(item.coverImageId, "") : emptyPhoto());
         const name = element("a", "resale-card-title", item.title);
         name.href = url;
         name.dataset.productPreview = item.listingId;
@@ -287,7 +295,7 @@
         gallery.append(stage);
 
         if (!ids.length) {
-            stage.append(element("div", "resale-photo-empty", "尚無商品照片"));
+            stage.append(emptyPhoto());
             return;
         }
 

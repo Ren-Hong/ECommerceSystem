@@ -268,11 +268,16 @@
 .ecs-icon-bags { color: #2f5d4e; background: #e0eee6; }
 
 /* Storefront masthead */
-.ecs-site-header {
+.ecs-site-header,
+.modal-header {
     color: #24483a;
     background: #e2ede1;
-    border-top-color: #b7cdb8;
     border-bottom-color: #cddfcd;
+}
+.ecs-site-header { border-top-color: #b7cdb8; }
+.modal-header .modal-title {
+    color: inherit;
+    font-weight: 700;
 }
 .ecs-site-header .ecs-header-search {
     color: #23483a;

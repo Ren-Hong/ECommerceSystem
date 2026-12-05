@@ -1,11 +1,19 @@
+:root {
+    --market-line: #d7e5de;
+    --market-paper: #fff;
+    --market-page-background: #f3f7f3;
+}
+
 .frontend-layout {
     --market-ink: #19372f;
     --market-muted: #557067;
-    --market-line: #d7e5de;
-    --market-paper: #fff;
     --market-accent: #0f6558;
-    background: #f3f7f3;
+    background: var(--market-page-background);
     color: var(--market-ink);
+}
+
+.modal-content {
+    --bs-modal-bg: var(--market-page-background);
 }
 
 .market-shell {
@@ -419,7 +427,18 @@
     object-fit: cover;
     background: #e4e8df;
 }
-.resale-photo-empty { display: grid; place-items: center; color: #4f5a4e; font-size: .85rem; }
+.resale-photo-empty { border-radius: inherit; overflow: hidden; }
+.resale-photo-empty .ecs-leaf-mark {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+}
+.resale-photo-empty .ecs-leaf-mark img {
+    width: min(60%, 12rem);
+    max-height: 60%;
+    object-fit: contain;
+}
 .resale-card-photo .resale-photo {
     width: auto;
     height: auto;
@@ -432,8 +451,6 @@
 .resale-card-photo .resale-photo-empty {
     height: 100%;
     aspect-ratio: auto;
-    border-radius: inherit;
-    background: #f7f5ee;
 }
 .resale-card-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem; }
 .resale-card h3 { min-width: 0; font-size: clamp(.95rem, 1.6vw, 1.13rem); font-weight: 750; margin: 0; overflow-wrap: anywhere; }
@@ -697,8 +714,40 @@
 .market-order-table th { background: #e7f1e9; }
 .market-order-table td { border-top: 1px solid var(--market-line); }
 .market-order-name { display: block; min-width: 4rem; max-width: 10rem; white-space: normal; overflow-wrap: anywhere; }
-.market-order-check { margin-inline-end: .35rem; color: #216044; font-weight: 750; }
+.market-order-table .market-order-milestone { text-align: center; }
+.market-order-check {
+    display: grid;
+    place-items: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    margin: 0 auto .25rem;
+    border: 1px solid #a5c1ab;
+    border-radius: 50%;
+    background: #e5f1e7;
+    color: #216044;
+    font-weight: 750;
+    line-height: 1;
+}
 .market-order-table time { font-size: .85rem; }
+
+@media (max-width: 767.98px) {
+    .market-order-table .market-order-milestone { display: none; }
+
+    .market-order-table th,
+    .market-order-table td {
+        padding: .45rem .35rem;
+        font-size: .875rem;
+    }
+
+    .market-order-table .market-order-name { min-width: 0; }
+    .market-order-table .market-status { padding-inline: .4rem; font-size: .8rem; }
+    .market-order-table .market-button {
+        min-height: 44px;
+        padding: .25rem .4rem;
+        font-size: .8rem;
+    }
+}
+
 .ecs-category-carousel {
     display: flex;
     align-items: stretch;
@@ -900,6 +949,10 @@
 .resale-preview { padding-block-start: 0; }
 .resale-preview .modal-body { overscroll-behavior: contain; }
 .resale-preview .resale-detail { margin-top: 0; }
+.resale-preview .resale-product-info {
+    background: var(--market-paper);
+    border-color: var(--market-line);
+}
 .resale-preview .resale-gallery-stage { height: clamp(14rem, 53vh, 34rem); }
 .pswp.ecs-photo-viewer {
     --pswp-bg: #10251e;
@@ -969,13 +1022,13 @@
 
 .managed-listings {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
     gap: 1.1rem;
 }
 .managed-listing {
     display: grid;
-    grid-template-columns: minmax(7rem, 34%) minmax(0, 1fr);
+    grid-template-columns: clamp(7rem, 34%, 13rem) minmax(0, 1fr);
     overflow: hidden;
     min-width: 0;
     border: 1px solid #d1e1d6;
@@ -1036,7 +1089,3 @@
 }
 
 .managed-photo-link { cursor: zoom-in; }
-#listing-form-modal .modal-header, #listing-image-editor .modal-header {
-    background: #edf5ee;
-    border-bottom-color: #d1e1d6;
-}
