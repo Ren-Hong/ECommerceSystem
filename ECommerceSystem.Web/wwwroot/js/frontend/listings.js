@@ -405,7 +405,7 @@
                         decodeProductPhoto(index === selected ? pic : photo(photoId, "商品照片 " + (index + 1)))));
                     await showProductPhotos({
                         moduleUrl: management.dataset.photoSwipeUrl, entries, index: selected, title: item.title,
-                        trigger: link, onClose: () => { viewingPhotos = false; }
+                        trigger: link, animateChanges: true, onClose: () => { viewingPhotos = false; }
                     });
                 } catch (error) {
                     viewingPhotos = false;
