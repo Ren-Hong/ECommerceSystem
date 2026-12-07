@@ -1,0 +1,99 @@
+erDiagram
+    direction TB
+
+    ECSACCTBL["ECSACCTBL｜會員帳號與權限"] {
+        uniqueidentifier UIDACCTID PK "帳號 ID"
+        nvarchar(50) NVCHUSERNAME UK "登入帳號，名稱不可重複"
+        nvarchar(100) NVCHDISPLAYNAME "網站顯示名稱（可空）"
+        varchar(255) VCHPASSWORDHASH "用於驗證登入的 BCrypt 密碼雜湊"
+        nvarchar(10) NVCHLEVEL "網站角色，管理員或一般使用者"
+        datetime2(0) DTMCREATEDAT "帳號建立時間"
+        datetime2(0) DTMUPDATEDAT "帳號資料最後更新時間（可空）"
+        datetime2(0) DTMLASTLOGINAT "最近一次成功登入時間（可空）"
+    }
+
+    ECSSTORTBL["ECSSTORTBL｜賣場資料與外觀"] {
+        uniqueidentifier UIDSTOREID PK "賣場 ID"
+        uniqueidentifier UIDOWNERACCTID FK, UK "店主的帳號 ID，每個帳號最多一間賣場"
+        nvarchar(100) NVCHNAME "賣場名稱"
+        nvarchar(2000) NVCHDESCRIPTION "賣場介紹（可空）"
+        datetime2(0) DTMCREATEDAT "賣場建立時間"
+        datetime2(0) DTMUPDATEDAT "賣場最後更新時間（可空）"
+        varbinary(max) VARBAVATAR "賣場頭像的檔案內容（可空）"
+        varchar(16) VCHAVATARMEDIATYPE "頭像的 MIME 類型，例如 image/png（可空）"
+        varbinary(max) VARBCOVER "賣場封面圖的檔案內容（可空）"
+        varchar(16) VCHCOVERMEDIATYPE "封面圖的 MIME 類型（可空）"
+    }
+
+    ECSCATGTBL["ECSCATGTBL｜商品分類與導覽"] {
+        uniqueidentifier UIDCATID PK "分類 ID"
+        nvarchar(50) NVCHNAME UK "分類名稱，例如相機攝影"
+        int INTSORTORDER "前台分類顯示順序，數字越小越前"
+        bit BITISACTIVE "分類是否啟用"
+        tinyint TINYICON "分類圖示代碼，0 至 14"
+    }
+
+    ECSLISTBL["ECSLISTBL｜刊登商品與可售庫存"] {
+        uniqueidentifier UIDLISTINGID PK "商品刊登 ID"
+        uniqueidentifier UIDSTOREID FK "刊登這項商品的賣場 ID"
+        nvarchar(150) NVCHTITLE "商品名稱"
+        nvarchar(4000) NVCHDESCRIPTION "商品介紹（可空）"
+        decimal DECPRICE "目前單價，新臺幣，decimal(18,2)"
+        tinyint TINYSTATUS "1 上架、2 已保留、3 已售出、4 下架、5 已刪除"
+        datetime2(0) DTMCREATEDAT "商品刊登建立時間"
+        datetime2(0) DTMUPDATEDAT "商品最後更新時間（可空）"
+        rowversion RVROWVERSION "資料列版本，用於編輯及結帳時檢查資料是否已變更"
+        uniqueidentifier UIDCATID FK "商品所屬分類 ID（可空）"
+        int INTAVAILABLEQTY "目前可販售件數，下單時扣減"
+    }
+
+    ECSLIMGTBL["ECSLIMGTBL｜商品照片與排列"] {
+        uniqueidentifier UIDIMAGEID PK "照片 ID"
+        uniqueidentifier UIDLISTINGID FK "照片所屬的商品刊登 ID"
+        nvarchar(500) NVCHSTORAGEKEY "照片的儲存識別字串，目前用照片 ID 的無連字號格式"
+        int INTSORTORDER "同一商品內的照片排序，第一張有效照片當封面"
+        varchar(16) VCHMEDIATYPE "照片的 MIME 類型，例如 image/jpeg（可空）"
+        varbinary(max) VARBIMAGE "照片檔案內容，每張最多 4 MiB（可空）"
+    }
+
+    ECSCARTITMTBL["ECSCARTITMTBL｜買家購物車明細"] {
+        uniqueidentifier UIDBUYERACCTID PK, FK "購物車所屬的買家帳號 ID"
+        uniqueidentifier UIDLISTINGID PK, FK "加入購物車的商品刊登 ID"
+        datetime2(0) DTMADDEDAT "商品加入購物車的時間"
+        int INTQUANTITY "買家打算購買的件數"
+    }
+
+    ECSORDTBL["ECSORDTBL｜訂單主檔與交易進度"] {
+        uniqueidentifier UIDORDERID PK "訂單 ID"
+        varchar(32) VCHORDERNO UK "顯示給買賣雙方看的唯一訂單編號"
+        uniqueidentifier UIDBUYERACCTID FK "下單的買家帳號 ID"
+        uniqueidentifier UIDSELLERACCTID FK "出貨的賣家帳號 ID"
+        tinyint TINYSTATUS "1 待付款、2 待出貨、3 已出貨、4 已完成、5 已取消"
+        decimal DECTOTALAMOUNT "訂單總額，新臺幣，decimal(18,2)"
+        datetime2(0) DTMCREATEDAT "訂單成立時間"
+        datetime2(0) DTMPAIDAT "買家付款時間（可空）"
+        datetime2(0) DTMSHIPPEDAT "賣家出貨時間（可空）"
+        datetime2(0) DTMCOMPLETEDAT "買家確認完成時間（可空）"
+        datetime2(0) DTMCANCELLEDAT "訂單取消時間（可空）"
+        rowversion RVROWVERSION "SQL Server 自動更新的訂單資料列版本"
+    }
+
+    ECSORDITMTBL["ECSORDITMTBL｜訂單商品明細與成交快照"] {
+        uniqueidentifier UIDORDERID PK, FK "明細所屬的訂單 ID"
+        uniqueidentifier UIDLISTINGID PK, FK "購買的商品刊登 ID"
+        nvarchar(150) NVCHTITLESNAPSHOT "下單時的商品名稱，保留歷史"
+        decimal DECUNITPRICE "下單時的單價，新臺幣，decimal(18,2)"
+        datetime2(0) DTMRELEASEDAT "未付款訂單取消後，預留庫存歸還時間（可空）"
+        int INTQUANTITY "這筆明細的實際購買件數"
+    }
+
+    ECSACCTBL ||..o| ECSSTORTBL : "擁有"
+    ECSSTORTBL ||..o{ ECSLISTBL : "刊登"
+    ECSCATGTBL |o..o{ ECSLISTBL : "分類"
+    ECSLISTBL ||..o{ ECSLIMGTBL : "附有"
+    ECSACCTBL ||--o{ ECSCARTITMTBL : "加入購物車"
+    ECSLISTBL ||--o{ ECSCARTITMTBL : "出現在購物車"
+    ECSACCTBL ||..o{ ECSORDTBL : "以買家身分下單"
+    ECSACCTBL ||..o{ ECSORDTBL : "以賣家身分接單"
+    ECSORDTBL ||--o{ ECSORDITMTBL : "包含"
+    ECSLISTBL ||--o{ ECSORDITMTBL : "出現在訂單"
