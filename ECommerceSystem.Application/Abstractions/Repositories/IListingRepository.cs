@@ -1,15 +1,7 @@
+using ECommerceSystem.Application.Dtos;
 using ECommerceSystem.Domain.Listings;
 
 namespace ECommerceSystem.Application.Abstractions.Repositories;
-
-public sealed record ManagedListing(Guid ListingId, string Title, string? Description, decimal Price, int AvailableQuantity,
-    byte Status, byte[] Version, Guid? CoverImageId, Guid? CategoryId, int ImageCount, string? PreviewImageKeys);
-
-public sealed record MarketplaceListing(Guid ListingId, string StoreName, string Title, string? Description, decimal Price, int AvailableQuantity, Guid SellerId, Guid StoreId, Guid? CoverImageId, Guid? CategoryId, bool StoreHasAvatar);
-
-public sealed record ListingForEdit(Listing Listing, byte[] Version);
-public sealed record MarketplaceSearch(Guid? StoreId, Guid? CategoryId, string? Keyword, string Sort, int Page, int PageSize);
-public sealed record MarketplacePage(IReadOnlyList<MarketplaceListing> Items, long Total);
 
 public interface IListingRepository
 {

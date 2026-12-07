@@ -46,10 +46,28 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             ? CookieSecurePolicy.SameAsRequest
             : CookieSecurePolicy.Always;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    })
+    .AddJwtBearer("PartnerBearer", options =>
+    {
+        // Authority 是 TokenDemo 的網址，ECS 用它取得發行者資訊和公開驗簽金鑰。
+        options.Authority = builder.Configuration["PartnerOrders:Authority"];
+        options.Audience = "orders-api";
+        options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters.ValidTypes = ["at+jwt", "application/at+jwt"];
     });
 builder.Services.AddAuthorization(options =>
 {
     options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+    options.AddPolicy("OrdersRead", policy =>
+    {
+        // 這個 Policy 指定用廠商的 Bearer Token 驗證。
+        policy.AddAuthenticationSchemes("PartnerBearer");
+        policy.RequireAuthenticatedUser();
+        policy.RequireAssertion(context => context.User.FindAll("scope")
+            .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .Contains("orders.read", StringComparer.Ordinal));
+    });
 });
 
 var app = builder.Build();

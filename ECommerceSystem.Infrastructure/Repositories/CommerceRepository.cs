@@ -1,3 +1,4 @@
+using ECommerceSystem.Application.Dtos;
 using Dapper;
 using ECommerceSystem.Application.Abstractions.Persistence;
 using ECommerceSystem.Application.Abstractions.Repositories;
@@ -147,17 +148,35 @@ public sealed class CommerceRepository(IUnitOfWork work) : ICommerceRepository
             SELECT CAST(CASE WHEN UIDBUYERACCTID = @Actor THEN 1 ELSE 0 END AS bit)
             FROM dbo.ECSORDTBL WHERE UIDORDERID = @Id;
             """, new { actor, id }, ct));
-        var lines = await work.Connection.QueryAsync<OrderLine>(Command("""
+        var lines = await OrderLinesAsync(id, ct);
+        return new OrderDetails(order, isBuyer, lines);
+    }
+
+    public async Task<PartnerOrder?> PartnerOrderAsync(Guid id, CancellationToken ct)
+    {
+        var order = await work.Connection.QuerySingleOrDefaultAsync<PartnerOrderHeader>(Command("""
+            SELECT UIDORDERID AS OrderId, VCHORDERNO AS OrderNo, DECTOTALAMOUNT AS Total,
+                   TINYSTATUS AS Status, DTMCREATEDAT AS CreatedAt
+            FROM dbo.ECSORDTBL
+            WHERE UIDORDERID = @Id;
+            """, new { id }, ct));
+        if (order is null) return null;
+
+        var lines = await OrderLinesAsync(id, ct);
+        return new PartnerOrder(order.OrderId, order.OrderNo, order.Total, order.Status, order.CreatedAt, lines);
+    }
+
+    private async Task<IReadOnlyList<OrderLine>> OrderLinesAsync(Guid id, CancellationToken ct) =>
+        (await work.Connection.QueryAsync<OrderLine>(Command("""
             SELECT UIDLISTINGID AS ListingId, NVCHTITLESNAPSHOT AS Title, DECUNITPRICE AS Price, INTQUANTITY AS Quantity
             FROM dbo.ECSORDITMTBL WHERE UIDORDERID = @Id ORDER BY UIDLISTINGID;
-            """, new { id }, ct));
-        return new OrderDetails(order, isBuyer, lines.AsList());
-    }
+            """, new { id }, ct))).AsList();
 
     private CommandDefinition Command(string sql, object parameters, CancellationToken ct) =>
         new(sql, parameters, transaction: work.Transaction, cancellationToken: ct);
 
     private sealed record OrderState(Guid Id, Guid BuyerId, Guid SellerId, byte Status);
+    private sealed record PartnerOrderHeader(Guid OrderId, string OrderNo, decimal Total, byte Status, DateTime CreatedAt);
 }
 
 

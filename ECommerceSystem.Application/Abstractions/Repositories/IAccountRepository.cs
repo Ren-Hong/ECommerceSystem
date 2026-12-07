@@ -1,3 +1,4 @@
+using ECommerceSystem.Application.Dtos;
 using ECommerceSystem.Domain.Accounts;
 
 namespace ECommerceSystem.Application.Abstractions.Repositories;
@@ -27,5 +28,3 @@ public interface IAccountRepository
     /// <returns>新增成功時為 <see langword="true"/>。帳號名稱重複時為 <see langword="false"/>。</returns>
     Task<bool> TryCreateAsync(string username, string displayName, string passwordHash, CancellationToken cancellationToken);
 }
-
-public sealed record AccountPresentation(string Level, string? DisplayName);

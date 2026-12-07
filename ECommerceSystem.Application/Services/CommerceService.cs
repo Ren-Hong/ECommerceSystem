@@ -1,3 +1,4 @@
+using ECommerceSystem.Application.Dtos;
 using ECommerceSystem.Application.Abstractions.Persistence;
 using ECommerceSystem.Application.Abstractions.Repositories;
 using ECommerceSystem.Domain.Listings;
@@ -57,6 +58,9 @@ public sealed class CommerceService(ICommerceRepository repository, IUnitOfWork 
 
     public Task<OrderDetails?> DetailsAsync(Guid actor, Guid id, CancellationToken ct) =>
         repository.DetailsAsync(actor, id, ct);
+
+    public Task<PartnerOrder?> PartnerOrderAsync(Guid id, CancellationToken ct) =>
+        repository.PartnerOrderAsync(id, ct);
 
     public Task<bool> AdvanceAsync(Guid actor, Guid id, OrderAction action, CancellationToken ct) =>
         unitOfWork.ExecuteInTransactionAsync(async token =>

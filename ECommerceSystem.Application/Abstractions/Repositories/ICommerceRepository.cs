@@ -1,16 +1,7 @@
+using ECommerceSystem.Application.Dtos;
 using ECommerceSystem.Domain.Orders;
 
 namespace ECommerceSystem.Application.Abstractions.Repositories;
-
-public sealed record CartItem(Guid ListingId, Guid SellerId, string StoreName, string Title, decimal Price, byte Status,
-    byte[] Version, int Quantity, int AvailableQuantity, Guid? CoverImageId, Guid StoreId, bool StoreHasAvatar);
-public sealed record OrderSummary(Guid OrderId, string OrderNo, string Counterparty, decimal Total, byte Status,
-    DateTime CreatedAt, DateTime? PaidAt, DateTime? ShippedAt, DateTime? CompletedAt, DateTime? CancelledAt);
-public sealed record OrderLine(Guid ListingId, string Title, decimal Price, int Quantity);
-public sealed record OrderDetails(OrderSummary Summary, bool IsBuyer, IReadOnlyList<OrderLine> Items);
-
-public sealed record CommerceOverview(long Accounts, long Stores, long Listed, long PendingPayment,
-    long AwaitingShipment, long Completed);
 
 public interface ICommerceRepository
 {
@@ -84,6 +75,9 @@ public interface ICommerceRepository
     /// <param name="ct">用來通知此非同步操作取消的權杖。</param>
     /// <returns>訂單詳情。訂單不存在或操作者不是交易當事人時為 <see langword="null"/>。</returns>
     Task<OrderDetails?> DetailsAsync(Guid actor, Guid id, CancellationToken ct);
+
+    /// <summary>依訂單 ID 查詢廠商 API 需要的資料。</summary>
+    Task<PartnerOrder?> PartnerOrderAsync(Guid id, CancellationToken ct);
 }
 
 

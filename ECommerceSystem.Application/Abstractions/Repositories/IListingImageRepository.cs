@@ -1,7 +1,5 @@
+using ECommerceSystem.Application.Dtos;
 namespace ECommerceSystem.Application.Abstractions.Repositories;
-
-public sealed record ListingImageUpload(string MediaType, byte[] Content);
-public sealed record ListingImageContent(string MediaType, byte[] Content);
 
 public interface IListingImageRepository
 {

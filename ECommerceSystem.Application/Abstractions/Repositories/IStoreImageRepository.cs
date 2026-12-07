@@ -1,9 +1,7 @@
+using ECommerceSystem.Application.Dtos;
 namespace ECommerceSystem.Application.Abstractions.Repositories;
 
 public enum StoreImageSlot { Avatar, Cover }
-
-public sealed record StoreImage(string MediaType, byte[] Content);
-public sealed record StoreImageAvailability(bool HasAvatar, bool HasCover);
 
 public interface IStoreImageRepository
 {
