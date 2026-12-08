@@ -243,11 +243,6 @@
                     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
                         event.shiftKey || event.altKey) return;
                     event.preventDefault();
-                    if (window.matchMedia("(max-width: 800px)").matches && categoryPanel.classList.contains("show")) {
-                        const toggle = document.getElementById("ecs-search-toggle");
-                        toggle.click();
-                        toggle.focus({ preventScroll: true });
-                    }
                     navigate(new URL(link.href));
                 });
             }

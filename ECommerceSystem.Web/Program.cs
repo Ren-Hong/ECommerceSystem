@@ -49,8 +49,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     })
     .AddJwtBearer("PartnerBearer", options =>
     {
-        // Authority 是 TokenDemo 的網址，ECS 用它取得發行者資訊和公開驗簽金鑰。
-        options.Authority = builder.Configuration["PartnerOrders:Authority"];
+        options.Authority = builder.Configuration["PartnerOrders:Authority"]; // Authority 是 TokenDemo 的網址，ECS 用它取得發行者資訊和公開驗簽金鑰。
         options.Audience = "orders-api";
         options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
         options.MapInboundClaims = false;
