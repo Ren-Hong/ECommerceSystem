@@ -9,7 +9,8 @@ public enum ListingResult { Saved, StoreRequired, NotFound, Conflict, InvalidCat
 
 public sealed record MyListings(bool HasStore, IReadOnlyList<ManagedListing> Items);
 
-public sealed class ListingService(IStoreRepository stores, IListingRepository listings, ICategoryRepository categories, IUnitOfWork work, TimeProvider clock)
+public sealed class ListingService(IStoreRepository stores, IListingRepository listings, IListingImageRepository images,
+    ICategoryRepository categories, IUnitOfWork work, TimeProvider clock)
 {
     public async Task<MyListings> ListOwnedAsync(Guid accountId, CancellationToken cancellationToken)
     {
@@ -84,13 +85,21 @@ public sealed class ListingService(IStoreRepository stores, IListingRepository l
         }, ct, requireActiveCategory: true), cancellationToken);
 
     public Task<ListingResult> DeleteAsync(Guid accountId, Guid listingId, byte[] version, CancellationToken cancellationToken) =>
-        ChangeAsync(accountId, listingId, version, listing =>
+        work.ExecuteInTransactionAsync(async ct =>
         {
-            if (listing.Status != ListingStatus.Delisted)
-                return false;
+            var result = await ChangeAsync(accountId, listingId, version, listing =>
+            {
+                if (listing.Status != ListingStatus.Delisted)
+                    return false;
 
-            listing.Delete(clock.GetUtcNow().UtcDateTime);
-            return true;
+                listing.Delete(clock.GetUtcNow().UtcDateTime);
+                return true;
+            }, ct);
+
+            if (result == ListingResult.Saved)
+                await images.RemoveAllForListingAsync(listingId, ct);
+
+            return result;
         }, cancellationToken);
 
     private async Task<ListingResult> ChangeAsync(Guid accountId, Guid listingId, byte[] version,

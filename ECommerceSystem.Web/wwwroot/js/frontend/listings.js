@@ -487,7 +487,7 @@
                 addAction("下架", "secondary", "POST", "/delist", "確定要下架「" + item.title + "」嗎？");
             } else if (item.status === 4) {
                 addAction("重新上架", "success", "POST", "/relist");
-                addAction("刪除", "danger", "DELETE", "", "確定要刪除「" + item.title + "」嗎？刪除後將從商品管理移除。");
+                addAction("刪除", "danger", "DELETE", "", "確定要刪除「" + item.title + "」嗎？商品將從管理列表移除，所有商品照片也會永久刪除。");
             }
             body.append(controls);
             return card;

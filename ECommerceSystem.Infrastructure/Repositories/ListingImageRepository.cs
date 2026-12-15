@@ -66,6 +66,11 @@ public sealed class ListingImageRepository(IUnitOfWork work) : IListingImageRepo
                 AND s.UIDOWNERACCTID = @ActorId AND l.TINYSTATUS IN (1, 4);
             """, new { listingId, imageId, actorId }, ct)) == 1;
 
+    public Task RemoveAllForListingAsync(Guid listingId, CancellationToken ct) =>
+        work.Connection.ExecuteAsync(Command("""
+            DELETE FROM dbo.ECSLIMGTBL WHERE UIDLISTINGID = @ListingId;
+            """, new { listingId }, ct));
+
     public async Task SetOrderAsync(Guid listingId, IReadOnlyList<Guid> imageIds, int temporaryStart, CancellationToken ct)
     {
         const string update = """

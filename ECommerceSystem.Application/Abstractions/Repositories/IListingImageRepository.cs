@@ -35,6 +35,8 @@ public interface IListingImageRepository
     /// <param name="ct">用來通知此非同步操作取消的權杖。</param>
     /// <returns>刪除一張照片時為 <see langword="true"/>，否則為 <see langword="false"/>。</returns>
     Task<bool> RemoveAsync(Guid listingId, Guid imageId, Guid actorId, CancellationToken ct);
+    /// <summary>在商品刪除交易中移除該商品的所有照片。</summary>
+    Task RemoveAllForListingAsync(Guid listingId, CancellationToken ct);
     /// <summary>依傳入順序更新商品照片排序，並沿用原有的排序位置。</summary>
     /// <param name="listingId">要重新排序的商品刊登 ID。</param>
     /// <param name="imageIds">所有要排序的照片 ID，依期望的顯示順序排列。</param>
